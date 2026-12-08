@@ -1,0 +1,3320 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0b0e11">
+  <title>BallourTrade | AI TRADING PLATFORM</title>
+  <meta name="description" content="BallourTrade — لوحة متابعة أنيقة للأسهم والعملات الرقمية، تتحدث تلقائياً في الوقت الحقيقي.">
+  <meta property="og:title" content="BallourTrade | AI TRADING PLATFORM">
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+  <link rel="icon" type="image/x-icon" href="/static/img/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@23.0.11/build/css/intlTelInput.min.css">
+  <link rel="stylesheet" href="/static/css/style.css?v=traderid2">
+  <link rel="stylesheet" href="/static/css/trade.css?v=brand1">
+  <!-- شارت TradingView بيتحمّل عند الطلب في رأس الصفحة من trade.js (مع مهلة + شارت محلي بديل) -->
+  <style>
+    .brand__mark {
+      width: 40px; height: 40px; padding: 0 !important;
+      background: #000 !important;
+      border: 1px solid rgba(240, 185, 11, .35) !important; border-radius: 8px !important;
+      box-shadow: 0 0 16px -4px rgba(240, 185, 11, .4) !important;
+      display: grid; place-items: center; flex: none;
+      transition: all 0.2s ease;
+    }
+    .brand__mark img { width: 30px; height: 30px; display: block; object-fit: contain; }
+    .brand:hover .brand__mark {
+      box-shadow: 0 0 20px -2px rgba(240, 185, 11, .6) !important;
+      border-color: #f0b90b !important;
+    }
+    .brand__mark::after { content: none !important; }
+    .brand__name {
+      font-family: "Cairo", system-ui, sans-serif;
+      font-size: 1.35rem; font-weight: 900; letter-spacing: -0.01em;
+      direction: ltr; unicode-bidi: isolate;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .brand__pulse { color: #f0b90b; }
+    .brand__live  { color: #ffffff; }
+    .footer__brand { display: flex; justify-content: center; margin: 0 auto 10px; }
+    .footer__logo { display: block; height: 54px; width: auto; opacity: .96; }
+    .intro__logo-img {
+      width: clamp(130px, 24vw, 180px); height: auto; display: block;
+      opacity: 0;
+      filter: drop-shadow(0 0 28px rgba(240, 185, 11, .28));
+      animation: introWord 0.7s ease 0.1s forwards;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- هالة الخلفية -->
+  <div class="aurora" aria-hidden="true">
+    <span class="aurora__blob aurora__blob--1"></span>
+    <span class="aurora__blob aurora__blob--2"></span>
+    <span class="aurora__blob aurora__blob--3"></span>
+  </div>
+  <div class="grid-overlay" aria-hidden="true"></div>
+
+  <!-- شاشة البداية: أجزاء اللوجو بتتجمع في النص ثم الشاشة تتلاشى -->
+  <div class="intro" id="intro" role="presentation">
+    <button class="intro__skip" id="intro-skip" type="button">تخطي · Skip</button>
+    <div class="intro__stage">
+      <img class="intro__logo-img" src="/static/img/ballour-mark.png" alt="BallourTrade" width="360" height="360">
+      <div class="intro__word"><span class="intro__plus">Ballour</span>Trade <em>AI</em></div>
+      <div class="intro__tag">Markets · Intelligence · Live</div>
+    </div>
+    <div class="intro__bar" aria-hidden="true"><span></span></div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <button class="topbar-burger" id="sidebar-open" type="button" aria-label="فتح القائمة" aria-expanded="false" title="القائمة">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+
+      <a class="brand" href="/" aria-label="BallourTrade — الرئيسية">
+        <span class="brand__mark" aria-hidden="true">
+          <img src="/static/img/ballour-mark.png" alt="" width="32" height="32">
+        </span>
+        <span class="brand__text">
+          <strong class="brand__name"><span class="brand__pulse">Ballour</span><span class="brand__live">Trade</span></strong>
+          <small>أسهم · عملات رقمية · لحظة بلحظة</small>
+        </span>
+      </a>
+
+      <div class="topbar__meta">
+        <span class="clock" id="clock">--:--</span>
+
+        <span class="status" id="status" data-state="connecting" title="حالة الاتصال بالسيرفر">
+          <i class="status__dot"></i>
+          <span class="status__label" id="status-label">جارٍ الاتصال…</span>
+        </span>
+
+        <button class="wallet-chip" id="demo-wallet" type="button" title="المحفظة — اضغط لعرض الأرباح وسجل الصفقات">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 7H5a2 2 0 0 1-2-2v0a2 2 0 0 1 2-2h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1"/><circle cx="16.5" cy="14" r="1.2" fill="currentColor" stroke="none"/>
+          </svg>
+          <b class="wallet-chip__value" id="demo-wallet-value">10,000.00</b>
+          <span class="wallet-chip__unit">USDT</span>
+        </button>
+
+        <button class="btn btn--plan" id="plan-btn" type="button" title="خطط الاشتراك — ترقية الباقة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-1.6 11H4.6z"/><path d="M5 21h14"/></svg>
+          <span id="plan-btn-label">ترقية</span>
+        </button>
+
+        <div class="user-menu-wrap" id="user-menu-wrap">
+          <button class="user-chip" id="user-chip" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="user-menu" title="حسابك">
+            <span class="user-chip__avatar" id="user-chip-avatar" aria-hidden="true">؟</span>
+            <span class="user-chip__name" id="user-chip-name">دخول</span>
+            <svg class="user-chip__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            <i class="profile-dot" id="profile-dot" hidden></i>
+          </button>
+
+          <div class="user-menu" id="user-menu" role="menu" hidden>
+            <div class="user-menu__head">
+              <span class="user-menu__avatar" id="user-menu-avatar" aria-hidden="true">؟</span>
+              <div class="user-menu__id">
+                <b id="user-menu-name">زائر</b>
+                <small id="user-menu-sub">سجّل دخولك للوصول لحسابك</small>
+                <span class="royal-badge royal-badge--sm" id="user-menu-royal" hidden>Super Admin</span>
+              </div>
+            </div>
+
+            <button class="user-menu__item" type="button" role="menuitem" data-user-action="profile">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+              <span>ملف المتداول</span>
+            </button>
+            <button class="user-menu__item" type="button" role="menuitem" data-user-action="plan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-1.6 11H4.6z"/><path d="M5 21h14"/></svg>
+              <span>الباقة والاشتراك</span>
+            </button>
+            <button class="user-menu__item" type="button" role="menuitem" data-user-action="xp">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>
+              <span>الإنجازات والشارات (XP)</span>
+            </button>
+            <button class="user-menu__item" type="button" role="menuitem" data-user-action="journal">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 11h6"/></svg>
+              <span>دفتر التداول والتقدم</span>
+            </button>
+
+            <div class="user-menu__sep" aria-hidden="true"></div>
+
+            <button class="btn btn--ghost topbar-tool user-menu__tool" id="livechart-open" type="button" title="الشارت الحي — رسم تفاعلي ثانية بثانية">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 3v18h18"/><path d="M7 14l3-4 3 3 4-6"/>
+              </svg>
+              <span>الشارت الحي</span>
+            </button>
+            <button class="btn btn--primary user-menu__tool" id="add" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+              <span>إضافة أصل</span>
+            </button>
+            <button class="btn btn--ghost user-menu__tool" id="refresh" type="button" title="تحديث فوري (R)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
+              </svg>
+              <span>تحديث</span>
+            </button>
+            <button class="btn btn--ghost sound-toggle user-menu__tool" id="sound-toggle" type="button" aria-pressed="false" title="كتم أصوات التداول">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M11 5 6 9H3v6h3l5 4V5z"/>
+                <path class="sound-toggle__wave" d="M15.5 8.5a5 5 0 0 1 0 7"/>
+                <path class="sound-toggle__wave" d="M18.5 5.5a9 9 0 0 1 0 13"/>
+                <path class="sound-toggle__mute" d="M22 9l-6 6M16 9l6 6"/>
+              </svg>
+              <span class="sound-toggle__label">الصوت</span>
+            </button>
+            <label class="interval-pick user-menu__pick" title="فاصل تحديث الأسهم (العملات تُحدَّث تلقائياً)">
+              <span>فاصل تحديث الأسهم</span>
+              <select id="interval">
+                <option value="3">3 ث</option>
+                <option value="5">5 ث</option>
+                <option value="10">10 ث</option>
+                <option value="15">15 ث</option>
+                <option value="30">30 ث</option>
+                <option value="60">دقيقة</option>
+                <option value="120">دقيقتين</option>
+              </select>
+            </label>
+            <div class="lang-switch user-menu__lang" id="lang-switch" role="group" aria-label="اللغة / Language" title="اللغة / Language">
+              <button type="button" data-lang="ar" class="is-active" aria-pressed="true" title="العربية">AR</button>
+              <button type="button" data-lang="en" aria-pressed="false" title="English">EN</button>
+            </div>
+
+            <div class="user-menu__sep" aria-hidden="true"></div>
+
+            <button class="btn btn--ghost topbar-tool user-menu__tool" id="account-open" type="button" title="إنشاء حساب حقيقي مجاني — بدون إيداع">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l7 3v6c0 4.2-2.9 7.4-7 9-4.1-1.6-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/>
+              </svg>
+              <span id="account-open-label">تسجيل / دخول</span>
+            </button>
+            <button class="user-menu__item user-menu__item--danger" type="button" role="menuitem" id="user-menu-logout">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 12H4"/><path d="M8 8l-4 4 4 4"/><path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/></svg>
+              <span>تسجيل الخروج</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="progress" aria-hidden="true"><span class="progress__bar" id="progress"></span></div>
+  </header>
+
+  <!-- القائمة الجانبية -->
+  <div class="sidebar-layer" id="sidebar-layer" hidden>
+    <div class="sidebar-scrim" data-sidebar-close></div>
+    <aside class="sidebar" id="sidebar" role="navigation" aria-label="القائمة الرئيسية">
+      <header class="sidebar__head">
+        <span class="sidebar__brand"><img src="/static/img/ballour-mark.png" alt="" width="28" height="28"> <b>BallourTrade</b></span>
+        <button class="icon-btn" type="button" data-sidebar-close aria-label="إغلاق القائمة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <nav class="sidebar__nav">
+        <button class="sidebar__item" type="button" data-sidebar-nav="trading">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 6-8"/><path d="M14 7h5v5"/></svg>
+          <span>التداول</span>
+        </button>
+        <button class="sidebar__item" type="button" data-sidebar-nav="plan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-1.6 11H4.6z"/><path d="M5 21h14"/></svg>
+          <span>الباقة والنقاط</span>
+        </button>
+        <button class="sidebar__item" type="button" data-sidebar-nav="xp">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>
+          <span>الإنجازات والشارات (XP)</span>
+        </button>
+        <button class="sidebar__item" type="button" data-sidebar-nav="wallet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1-2-2 2 2 0 0 1 2-2h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1"/></svg>
+          <span>المحفظة</span>
+        </button>
+        <button class="sidebar__item" type="button" data-sidebar-nav="patterns">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5V21.5"/><path d="M9 8l3 3 3-4 3 5"/></svg>
+          <span>دليل النماذج الفنية</span>
+        </button>
+      </nav>
+      <footer class="sidebar__foot">
+        <button class="sidebar__item" type="button" data-sidebar-nav="profile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+          <span>حسابي</span>
+        </button>
+        <button class="sidebar__item sidebar__item--danger" type="button" id="sidebar-logout">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12H4"/><path d="M8 8l-4 4 4 4"/><path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/></svg>
+          <span>تسجيل الخروج</span>
+        </button>
+      </footer>
+    </aside>
+  </div>
+
+  <!-- دليل النماذج الفنية -->
+  <div class="modal guide-modal" id="guide-modal" hidden>
+    <div class="modal__backdrop" data-guide-close></div>
+    <div class="modal__panel modal__panel--guide" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <header class="guide-head">
+        <div class="guide-head__id">
+          <span class="guide-head__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5V21.5"/></svg>
+          </span>
+          <div>
+            <h2 id="guide-title">دليل النماذج الفنية</h2>
+            <small>BallourTrade · مكتبة تعليمية تفاعلية</small>
+          </div>
+        </div>
+        <button class="icon-btn" type="button" id="guide-close" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <p class="guide-note">
+        <span class="guide-note__icon" aria-hidden="true">🎓</span>
+        <span>الدليل ده <b>لأغراض تعليمية وتدريبية فقط</b> داخل منصة BallourTrade. الرسومات من تصميم المنصة، ومش توصية تداول ولا ضمان لأي نتيجة — التطبيق على الحساب التدريبي.</span>
+      </p>
+
+      <div class="guide-toolbar">
+        <label class="guide-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-3.6-3.6"/></svg>
+          <input type="search" id="guide-search" placeholder="ابحث باسم النموذج… مثل: رأس وكتفين، مثلث، فجوة" autocomplete="off">
+        </label>
+        <div class="guide-filters" id="guide-filters" role="tablist" aria-label="فلترة النماذج">
+          <button class="guide-chip guide-chip--accent" type="button" id="open-analysis"><span aria-hidden="true">📈</span> التحليل التطبيقي على شارت داكن</button>
+          <button class="guide-chip is-active" type="button" data-guide-filter="all">الكل</button>
+          <button class="guide-chip" type="button" data-guide-filter="bearish">هابطة Bearish</button>
+          <button class="guide-chip" type="button" data-guide-filter="bullish">صاعدة Bullish</button>
+          <button class="guide-chip" type="button" data-guide-filter="wedge">أوتاد وقنوات</button>
+          <button class="guide-chip" type="button" data-guide-filter="candle">شموع يابانية</button>
+          <button class="guide-chip" type="button" data-guide-filter="gap">فجوات سعرية</button>
+          <button class="guide-chip" type="button" data-guide-filter="neutral">محايدة</button>
+          <button class="guide-chip" type="button" data-guide-filter="summary">ملخصات</button>
+        </div>
+      </div>
+
+      <div class="guide-body" id="guide-body">
+        <div class="guide-grid" id="guide-grid"></div>
+        <div class="guide-empty" id="guide-empty" hidden>مفيش نماذج مطابقة للبحث أو الفلتر الحالي.</div>
+      </div>
+
+      <footer class="guide-foot">
+        <span>عدد النماذج: <b id="guide-count">0</b></span>
+        <span>الرسم من تصميم BallourTrade · المحتوى تعليمي فقط</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- نافذة عرض النموذج بالرسم المتحرك -->
+  <div class="modal pattern-modal" id="pattern-modal" hidden>
+    <div class="modal__backdrop" data-pattern-close></div>
+    <div class="modal__panel modal__panel--pattern" role="dialog" aria-modal="true" aria-labelledby="pattern-title">
+      <header class="pattern-head">
+        <div class="pattern-head__id">
+          <span class="pattern-head__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v3M6 17v3M6 7h0M18 3v4M18 15v6M12 6v3M12 15v3"/><rect x="4" y="7" width="4" height="10" rx="1"/><rect x="10" y="9" width="4" height="6" rx="1"/><rect x="16" y="7" width="4" height="8" rx="1"/></svg>
+          </span>
+          <div>
+            <h2 id="pattern-title">النموذج</h2>
+            <small id="pattern-sub">BallourTrade · رسم متحرك بالشموع اليابانية</small>
+          </div>
+        </div>
+        <button class="pattern-demo-btn" type="button" id="pattern-demo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 6-8"/><path d="M14 7h5v5"/></svg>
+          جرّب الفكرة على الشارت
+        </button>
+        <button class="icon-btn" type="button" id="pattern-close" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="pattern-body" id="pattern-body">
+        <div class="pattern-modes" role="tablist" aria-label="وضع عرض النموذج">
+          <button type="button" class="pattern-mode is-active" data-pattern-mode="schematic">العرض التخطيطي</button>
+          <button type="button" class="pattern-mode" data-pattern-mode="practical"><span aria-hidden="true">📈</span> شرح عملي خطوة بخطوة</button>
+          <button type="button" class="pattern-mode" data-pattern-mode="training"><span aria-hidden="true">🎯</span> اختبر نفسك (تدريب عملي)</button>
+        </div>
+
+        <div class="pattern-pane" id="pattern-pane-schematic">
+          <div class="pattern-stage">
+            <canvas id="pattern-canvas" aria-label="رسم متحرك بالشموع اليابانية خطوة بخطوة"></canvas>
+            <span class="pattern-badge" id="pattern-badge">—</span>
+            <span class="pattern-tag" id="pattern-tag">—</span>
+          </div>
+
+          <div class="pattern-controls">
+            <button type="button" class="pattern-btn pattern-btn--primary" id="pattern-play"><span class="pattern-btn__icon" id="pattern-play-icon">❚❚</span><span id="pattern-play-text">Pause</span></button>
+            <button type="button" class="pattern-btn" id="pattern-replay"><span class="pattern-btn__icon">↺</span><span>Replay</span></button>
+            <div class="pattern-speed" role="group" aria-label="سرعة الرسم">
+              <button type="button" data-pattern-speed="0.5">0.5×</button>
+              <button type="button" data-pattern-speed="1" class="is-active">1×</button>
+              <button type="button" data-pattern-speed="1.5">1.5×</button>
+            </div>
+            <span class="pattern-progress" id="pattern-progress">0 / 0 شمعة</span>
+          </div>
+
+          <div class="pattern-legend" id="pattern-legend"></div>
+
+          <section class="pattern-explain" id="pattern-explain"></section>
+        </div>
+
+        <div class="pattern-pane" id="pattern-pane-practical" hidden>
+          <div class="practical-bar">
+            <div class="practical-bar__id">
+              <b id="practical-name">—</b>
+              <span id="practical-sub">إطار تعليمي H1 · محاكاة تحليل عملي</span>
+            </div>
+            <div class="practical-scenarios" role="group" aria-label="سيناريو الصفقة">
+              <button type="button" data-practical-scenario="buy" class="is-active">Buy شراء</button>
+              <button type="button" data-practical-scenario="sell">Sell بيع</button>
+            </div>
+          </div>
+
+          <div class="step-bar" id="practical-steps">
+            <div class="step-bar__top">
+              <span class="step-bar__count" id="practical-step-count">الخطوة 1 من 5</span>
+              <div class="step-dots" id="practical-step-dots" aria-hidden="true"></div>
+            </div>
+            <div class="step-bar__actions">
+              <button type="button" class="step-btn" id="practical-prev">السابق</button>
+              <button type="button" class="step-btn step-btn--gold" id="practical-next">التالي</button>
+              <button type="button" class="step-btn step-btn--auto" id="practical-auto"><span aria-hidden="true">▶</span> تشغيل الخطوات تلقائياً</button>
+              <button type="button" class="step-btn" id="practical-reset">↺ إعادة</button>
+            </div>
+          </div>
+
+          <div class="pattern-stage practical-stage">
+            <canvas id="practical-canvas" aria-label="شارت عملي تعليمي: شموع يابانية وقناة سعرية ومناطق عرض وطلب وأسهم دخول وهدف ووقف"></canvas>
+            <span class="pattern-badge" id="practical-badge" data-tone="bull">Buy شراء</span>
+            <span class="pattern-tag" id="practical-tag">H1 · إطار تعليمي</span>
+            <span class="step-pill" id="practical-step-pill">الخطوة 1 · الاتجاه</span>
+          </div>
+
+          <div class="step-card" id="practical-step-card" aria-live="polite"></div>
+
+          <div class="pattern-legend" id="practical-legend"></div>
+
+          <div class="analysis-plan" id="practical-plan"></div>
+
+          <section class="pattern-explain" id="practical-explain"></section>
+        </div>
+
+        <div class="pattern-pane" id="pattern-pane-training" hidden>
+          <div class="practical-bar training-bar">
+            <div class="practical-bar__id">
+              <b id="training-name">—</b>
+              <span id="training-sub">تدريب عملي · شارت شموع H1 · القرار قبل الحركة الأخيرة</span>
+            </div>
+            <span class="training-status" id="training-badge" data-tone="neutral">تدريب جديد</span>
+          </div>
+
+          <div class="pattern-stage practical-stage training-stage">
+            <canvas id="training-canvas" aria-label="شارت تدريب: شموع يابانية متوقفة قبل الحركة الأخيرة مع منطقة دعم أو مقاومة"></canvas>
+            <span class="pattern-tag" id="training-tag">H1 · وضع التدريب</span>
+          </div>
+
+          <div class="step-bar step-bar--training" id="training-steps">
+            <div class="step-bar__top">
+              <span class="step-bar__count" id="training-step-count">الخطوة 1 من 3</span>
+              <div class="step-dots" id="training-step-dots" aria-hidden="true"></div>
+            </div>
+            <div class="step-bar__actions">
+              <button type="button" class="step-btn" id="training-prev">السابق</button>
+              <button type="button" class="step-btn step-btn--gold" id="training-next">التالي</button>
+              <button type="button" class="step-btn" id="training-reset">↺ إعادة المحاولة</button>
+            </div>
+          </div>
+
+          <div class="step-card" id="training-step-card" aria-live="polite"></div>
+
+          <div class="training-quiz" id="training-quiz">
+            <p class="training-quiz__q">السعر وصل لهذه المنطقة، ما قرارك؟</p>
+            <div class="training-actions" role="group" aria-label="اختر قرارك">
+              <button type="button" class="training-btn training-btn--buy" data-training-answer="buy">شراء Buy</button>
+              <button type="button" class="training-btn training-btn--sell" data-training-answer="sell">بيع Sell</button>
+              <button type="button" class="training-btn training-btn--wait" data-training-answer="wait">انتظار</button>
+            </div>
+          </div>
+
+          <div class="training-result" id="training-result" hidden></div>
+
+
+          <div class="pattern-explain" id="training-hint"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة التحليل التطبيقي على شارت داكن -->
+  <div class="modal pattern-modal analysis-modal" id="analysis-modal" hidden>
+    <div class="modal__backdrop" data-analysis-close></div>
+    <div class="modal__panel modal__panel--pattern" role="dialog" aria-modal="true" aria-labelledby="analysis-title">
+      <header class="pattern-head">
+        <div class="pattern-head__id">
+          <span class="pattern-head__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M7 15l4-4 3 2 5-6"/><rect x="11" y="6" width="4" height="6" rx="1"/><rect x="17" y="4" width="4" height="5" rx="1"/></svg>
+          </span>
+          <div>
+            <h2 id="analysis-title">التحليل التطبيقي على شارت داكن</h2>
+            <small id="analysis-sub">BallourTrade · محاكاة تحليل فني تعليمي</small>
+          </div>
+        </div>
+        <button class="pattern-demo-btn" type="button" id="analysis-demo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 6-8"/><path d="M14 7h5v5"/></svg>
+          جرّب الفكرة على الشارت
+        </button>
+        <button class="icon-btn" type="button" id="analysis-close" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="pattern-body" id="analysis-body">
+        <div class="analysis-toolbar">
+          <div class="analysis-tabs" role="tablist" aria-label="نوع السيناريو">
+            <button type="button" data-analysis-scenario="buy" class="is-active">سيناريو شراء Buy</button>
+            <button type="button" data-analysis-scenario="sell">سيناريو بيع Sell</button>
+          </div>
+          <div class="analysis-toggles" aria-label="عناصر الشارت التوضيحية">
+            <label><input type="checkbox" data-analysis-toggle="zones" checked><span>مناطق العرض/الطلب</span></label>
+            <label><input type="checkbox" data-analysis-toggle="trend" checked><span>خط الاتجاه/القناة</span></label>
+            <label><input type="checkbox" data-analysis-toggle="trigger" checked><span>الكسر/الارتداد</span></label>
+            <label><input type="checkbox" data-analysis-toggle="plan" checked><span>خطة الصفقة</span></label>
+          </div>
+        </div>
+
+        <div class="pattern-stage analysis-stage">
+          <canvas id="analysis-canvas" aria-label="شارت داكن تعليمي بمناطق العرض والطلب وخط الاتجاه وسيناريو الصفقة"></canvas>
+          <span class="pattern-tag" id="analysis-badge">تحليل تعليمي</span>
+        </div>
+
+        <div class="analysis-plan" id="analysis-plan"></div>
+
+        <section class="pattern-explain" id="analysis-explain"></section>
+      </div>
+    </div>
+  </div>
+
+  <!-- تنويه المنصة التعليمية -->
+  <div class="demo-banner" id="demo-banner" role="note" aria-label="تنويه المنصة التعليمية">
+    <div class="demo-banner__inner">
+      <span class="demo-banner__icon" aria-hidden="true">🎓</span>
+      <p class="demo-banner__text">
+        <b>منصة تعليمية وتدريبية</b>
+        <span>محاكاة تداول برصيد افتراضي — بيئة تعليمية آمنة للتعلّم والتطبيق.</span>
+      </p>
+    </div>
+  </div>
+
+  <!-- شريط مؤشرات السوق العالمية -->
+  <div class="gbar" aria-label="مؤشرات السوق العالمية">
+    <div class="gbar__fade gbar__fade--start"></div>
+    <div class="gbar__track" id="gbar-track"></div>
+    <div class="gbar__fade gbar__fade--end"></div>
+  </div>
+
+  <!-- شريط الأسعار المتحرك -->
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker__fade ticker__fade--start"></div>
+    <div class="ticker__track" id="ticker"></div>
+    <div class="ticker__fade ticker__fade--end"></div>
+  </div>
+
+  <main class="wrap">
+
+    <!-- واجهة البداية: هوية فخمة + دعوة للمحاكاة -->
+    <section class="hero" aria-label="ابدأ المحاكاة">
+      <div class="hero__copy">
+        <span class="hero__eyebrow"><i></i> BallourTrade AI · SIMULATED MARKETS</span>
+        <h1 class="hero__title">تعلّم التداول على أسواق حقيقية<br><span>برصيد افتراضي وذكاء اصطناعي</span></h1>
+        <p class="hero__sub">أسهم عالمية وعملات رقمية ومعادن لحظة بلحظة. جرّب استراتيجيتك، تعلّم من قراراتك، و«مساعد BallourTrade» يراجع كل صفقة ويشرح المخاطر قبل التنفيذ التجريبي.</p>
+        <div class="hero__actions">
+          <button class="hero__btn hero__btn--gold" id="hero-start" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 6-8"/><path d="M14 7h5v5"/></svg>
+            ابدأ المحاكاة
+          </button>
+          <button class="hero__btn hero__btn--ghost" id="hero-account" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.2-2.9 7.4-7 9-4.1-1.6-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+            دخول / حساب مجاني
+          </button>
+        </div>
+        <div class="hero__chips">
+          <span class="hero__chip">📊 أسهم وعملات ومعادن</span>
+          <span class="hero__chip">🤖 مراجعة ذكية لكل صفقة</span>
+          <span class="hero__chip hero__chip--gold">🎓 بيئة تدريب آمنة</span>
+        </div>
+        <p class="hero__demo-note">
+          <span aria-hidden="true">ℹ️</span>
+          منصة تعليمية وتدريبية برصيد افتراضي — مساحة آمنة للتعلّم والتطبيق خطوة بخطوة.
+        </p>
+      </div>
+      <div class="hero__visual">
+        <div class="hero__orbits" aria-hidden="true">
+          <span class="float float--btc">₿</span>
+          <span class="float float--usd">$</span>
+          <span class="float float--gold">Au</span>
+          <span class="float float--silver">Ag</span>
+          <span class="float float--aapl">AAPL</span>
+          <span class="float float--eth">ETH</span>
+          <span class="float float--spark">↗ +2.4%</span>
+          <span class="float float--candle">▂▄▆▃▇</span>
+        </div>
+
+        <div class="phone" id="hero-phone" aria-label="معاينة تفاعلية للمنصة">
+          <span class="phone__glow" aria-hidden="true"></span>
+          <div class="phone__frame">
+            <span class="phone__notch" aria-hidden="true"></span>
+            <div class="phone__screen">
+              <div class="phone__status">
+                <span>9:41</span>
+                <span class="phone__live"><i></i> وضع تدريبي</span>
+              </div>
+
+              <div class="phone__brand">
+                <span class="phone__logo" aria-hidden="true">
+                  <img src="/static/img/ballour-mark.png" alt="">
+                </span>
+                <b>BallourTrade <em>AI</em></b>
+              </div>
+
+              <div class="phone__tabs" role="tablist" aria-label="معاينة المنصة">
+                <button class="phone__tab is-active" type="button" role="tab" data-phone-tab="prices" aria-selected="true">الأسعار</button>
+                <button class="phone__tab" type="button" role="tab" data-phone-tab="chart" aria-selected="false">الشارت</button>
+                <button class="phone__tab" type="button" role="tab" data-phone-tab="ai" aria-selected="false">المساعد</button>
+              </div>
+
+              <div class="phone__views">
+                <div class="phone__view is-active" data-phone-view="prices">
+                  <div class="phone__balance">
+                    <small>رصيد المحفظة</small>
+                    <div><b id="hero-balance">—</b><span>USDT</span></div>
+                  </div>
+                  <div class="phone__rows">
+                    <div class="phone-row" data-phone-key="crypto:bitcoin">
+                      <span class="phone-row__sym">BTC</span>
+                      <span class="phone-row__name">بيتكوين</span>
+                      <span class="phone-row__price">—</span>
+                      <span class="phone-row__chg">—</span>
+                    </div>
+                    <div class="phone-row" data-phone-key="stock:AAPL">
+                      <span class="phone-row__sym">AAPL</span>
+                      <span class="phone-row__name">أبل</span>
+                      <span class="phone-row__price">—</span>
+                      <span class="phone-row__chg">—</span>
+                    </div>
+                    <div class="phone-row" data-phone-key="commodity:GC=F">
+                      <span class="phone-row__sym">XAU</span>
+                      <span class="phone-row__name">الذهب</span>
+                      <span class="phone-row__price">—</span>
+                      <span class="phone-row__chg">—</span>
+                    </div>
+                  </div>
+                  <div class="phone__foot">أصول متاحة <b id="hero-assets">—</b> · معادن <b>5</b></div>
+                </div>
+
+                <div class="phone__view" data-phone-view="chart" hidden>
+                  <div class="phone__chart-head">
+                    <span>BTC / USDT</span>
+                    <b id="phone-chart-price">—</b>
+                    <i id="phone-chart-chg">—</i>
+                  </div>
+                  <svg class="phone__chart" viewBox="0 0 240 118" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="phoneChartFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#f0b90b" stop-opacity="0.22"/>
+                        <stop offset="100%" stop-color="#f0b90b" stop-opacity="0"/>
+                      </linearGradient>
+                    </defs>
+                    <path d="M4 96 L24 88 L44 92 L64 74 L84 80 L104 62 L124 68 L144 52 L164 58 L184 40 L204 46 L224 30 L236 34 L236 118 L4 118 Z" fill="url(#phoneChartFill)"/>
+                    <g class="phone__candles">
+                      <rect x="10" y="70" width="7" height="24" rx="1" fill="#0ecb81"/><line x1="13.5" y1="64" x2="13.5" y2="98" stroke="#0ecb81" stroke-width="1"/>
+                      <rect x="26" y="62" width="7" height="28" rx="1" fill="#f6465d"/><line x1="29.5" y1="58" x2="29.5" y2="94" stroke="#f6465d" stroke-width="1"/>
+                      <rect x="42" y="66" width="7" height="18" rx="1" fill="#0ecb81"/><line x1="45.5" y1="60" x2="45.5" y2="88" stroke="#0ecb81" stroke-width="1"/>
+                      <rect x="58" y="52" width="7" height="26" rx="1" fill="#0ecb81"/><line x1="61.5" y1="46" x2="61.5" y2="82" stroke="#0ecb81" stroke-width="1"/>
+                      <rect x="74" y="56" width="7" height="20" rx="1" fill="#f6465d"/><line x1="77.5" y1="50" x2="77.5" y2="80" stroke="#f6465d" stroke-width="1"/>
+                      <rect x="90" y="44" width="7" height="26" rx="1" fill="#0ecb81"/><line x1="93.5" y1="38" x2="93.5" y2="74" stroke="#0ecb81" stroke-width="1"/>
+                      <rect x="106" y="50" width="7" height="18" rx="1" fill="#f6465d"/><line x1="109.5" y1="44" x2="109.5" y2="72" stroke="#f6465d" stroke-width="1"/>
+                      <rect x="122" y="38" width="7" height="24" rx="1" fill="#0ecb81"/><line x1="125.5" y1="32" x2="125.5" y2="66" stroke="#0ecb81" stroke-width="1"/>
+                      <rect x="138" y="42" width="7" height="16" rx="1" fill="#f6465d"/><line x1="141.5" y1="36" x2="141.5" y2="62" stroke="#f6465d" stroke-width="1"/>
+                      <rect x="154" y="30" width="7" height="26" rx="1" fill="#0ecb81"/><line x1="157.5" y1="24" x2="157.5" y2="60" stroke="#0ecb81" stroke-width="1"/>
+                      <rect x="170" y="36" width="7" height="16" rx="1" fill="#0ecb81"/><line x1="173.5" y1="30" x2="173.5" y2="56" stroke="#0ecb81" stroke-width="1"/>
+                      <rect x="186" y="24" width="7" height="22" rx="1" fill="#f6465d"/><line x1="189.5" y1="18" x2="189.5" y2="50" stroke="#f6465d" stroke-width="1"/>
+                      <rect x="202" y="28" width="7" height="20" rx="1" fill="#0ecb81"/><line x1="205.5" y1="22" x2="205.5" y2="52" stroke="#0ecb81" stroke-width="1"/>
+                      <rect x="218" y="18" width="7" height="22" rx="1" fill="#0ecb81"/><line x1="221.5" y1="12" x2="221.5" y2="44" stroke="#0ecb81" stroke-width="1"/>
+                    </g>
+                  </svg>
+                  <div class="phone__chart-tags"><span>1m</span><span class="is-on">15m</span><span>1H</span><span>4H</span></div>
+                </div>
+
+                <div class="phone__view" data-phone-view="ai" hidden>
+                  <div class="phone__ai-head">
+                    <span class="phone__ai-icon" aria-hidden="true">🛡️</span>
+                    <div><b>مساعد BallourTrade</b><small>مراجعة الصفقة قبل التنفيذ التجريبي</small></div>
+                  </div>
+                  <div class="phone__ai-row"><span>درجة المخاطرة</span><b>34 / 100</b></div>
+                  <div class="phone__ai-bar"><span></span></div>
+                  <div class="phone__ai-verdict">
+                    <span class="phone__ai-ok">موافقة</span>
+                    <p>المؤشرات متوازنة والسوق مستقر — التنفيذ قرارك التعليمي.</p>
+                  </div>
+                  <button class="phone__ai-btn" id="phone-ai-cta" type="button">جرّب المحاكاة الآن</button>
+                </div>
+              </div>
+
+              <div class="phone__home" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- كروت الأقسام: أسهم · عملات رقمية · معادن -->
+    <section class="market-cats" id="market-cats" aria-label="أقسام الأسواق">
+      <article class="mcat mcat--stock" data-cat="stock">
+        <header class="mcat__head">
+          <span class="mcat__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+          </span>
+          <div class="mcat__id"><h3>الأسهم</h3><small>Stocks · أسهم عالمية</small></div>
+          <span class="mcat__count" data-mcat-count="stock">—</span>
+        </header>
+        <div class="mcat__list" id="mcat-stock"></div>
+        <button class="mcat__all" type="button" data-cat="stock">استكشف الأسهم</button>
+      </article>
+      <article class="mcat mcat--crypto" data-cat="crypto">
+        <header class="mcat__head">
+          <span class="mcat__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.5 8v8M9.5 8h3.2a2 2 0 0 1 0 4H9.5M9.5 12h3.6a2 2 0 0 1 0 4H9.5"/></svg>
+          </span>
+          <div class="mcat__id"><h3>العملات الرقمية</h3><small>Crypto · عملات رقمية 24/7</small></div>
+          <span class="mcat__count" data-mcat-count="crypto">—</span>
+        </header>
+        <div class="mcat__list" id="mcat-crypto"></div>
+        <button class="mcat__all" type="button" data-cat="crypto">استكشف العملات الرقمية</button>
+      </article>
+      <article class="mcat mcat--metals" data-cat="metals">
+        <header class="mcat__head">
+          <span class="mcat__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l4-5h8l4 5-8 11z"/><path d="M4 9h16"/></svg>
+          </span>
+          <div class="mcat__id"><h3>المعادن</h3><small>Metals · ذهب وفضة وبلاتين</small></div>
+          <span class="mcat__count" data-mcat-count="metals">—</span>
+        </header>
+        <div class="mcat__list" id="mcat-metals"></div>
+        <button class="mcat__all" type="button" data-cat="metals">استكشف المعادن</button>
+      </article>
+    </section>
+
+    <nav class="mainnav" role="tablist" aria-label="الأقسام الرئيسية">
+      <button class="mainnav__btn is-active" type="button" role="tab" data-view="markets" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 6-8"/><path d="M14 7h5v5"/></svg>
+        الأسواق
+      </button>
+      <button class="mainnav__btn" type="button" role="tab" data-view="agent" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4M9 12h.01M15 12h.01M9.5 16h5"/><path d="M2 12v3M22 12v3"/></svg>
+        البوت الذكي
+        <span class="mainnav__plan" id="agent-nav-plan">FREE</span>
+      </button>
+    </nav>
+
+    <section class="stats" aria-label="ملخص السوق">
+      <article class="stat stat--up">
+        <span class="stat__icon stat__icon--up" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>
+        </span>
+        <div class="stat__body">
+          <span class="stat__label">أفضل صعود اليوم</span>
+          <strong class="stat__value" id="stat-gain-value">—</strong>
+          <span class="stat__name" id="stat-gain-name">—</span>
+          <span class="stat__tag" id="stat-gain-tag" hidden></span>
+        </div>
+      </article>
+      <article class="stat stat--down">
+        <span class="stat__icon stat__icon--down" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10"/><path d="M17 9v8H9"/></svg>
+        </span>
+        <div class="stat__body">
+          <span class="stat__label">أكبر هبوط اليوم</span>
+          <strong class="stat__value" id="stat-loss-value">—</strong>
+          <span class="stat__name" id="stat-loss-name">—</span>
+          <span class="stat__tag" id="stat-loss-tag" hidden></span>
+        </div>
+      </article>
+      <article class="stat stat--pulse">
+        <span class="stat__icon stat__icon--pulse" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-7 4 14 2.5-7h5"/></svg>
+        </span>
+        <div class="stat__body">
+          <span class="stat__label">متوسط الحركة</span>
+          <strong class="stat__value" id="stat-avg-value">—</strong>
+          <span class="stat__name" id="stat-avg-name">لكل الأصول</span>
+        </div>
+      </article>
+      <article class="stat stat--count">
+        <span class="stat__icon stat__icon--count" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+        </span>
+        <div class="stat__body">
+          <span class="stat__label">أصول متتبعة</span>
+          <strong class="stat__value" id="stat-count-value">—</strong>
+          <span class="stat__name">أسهم وعملات</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="toolbar" aria-label="أدوات العرض">
+      <div class="segmented" id="tabs" role="tablist">
+        <button class="segmented__btn is-active" type="button" role="tab" data-filter="all" aria-selected="true">
+          الكل <span class="count" data-count="all">0</span>
+        </button>
+        <button class="segmented__btn" type="button" role="tab" data-filter="metals" aria-selected="false">
+          المعادن <span class="count" data-count="metals">0</span>
+        </button>
+        <button class="segmented__btn" type="button" role="tab" data-filter="stock" aria-selected="false">
+          الأسهم العالمية <span class="count" data-count="stock">0</span>
+        </button>
+        <button class="segmented__btn" type="button" role="tab" data-filter="crypto" aria-selected="false">
+          العملات الرقمية <span class="count" data-count="crypto">0</span>
+        </button>
+        <button class="segmented__btn" type="button" role="tab" data-filter="commodity" aria-selected="false">
+          السلع <span class="count" data-count="commodity">0</span>
+        </button>
+      </div>
+
+      <div class="toolbar__side">
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input id="search" type="search" placeholder="ابحث بالاسم أو الرمز…" autocomplete="off" spellcheck="false">
+          <kbd>/</kbd>
+        </label>
+        <label class="sort">
+          <span>ترتيب</span>
+          <select id="sort">
+            <option value="default">الافتراضي</option>
+            <option value="change-desc">أعلى صعود</option>
+            <option value="change-asc">أكبر هبوط</option>
+            <option value="price-desc">أعلى سعر</option>
+            <option value="price-asc">أقل سعر</option>
+            <option value="name">الاسم أبجدياً</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="grid" id="grid" aria-live="polite" aria-busy="false"></section>
+
+    <div class="empty" id="empty" hidden>
+      <span class="empty__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </span>
+      <h3>مفيش نتائج مطابقة</h3>
+      <p>جرّب كلمة بحث تانية، أو اضغط «إضافة أصل» لمتابعة سهم/عملة جديدة.</p>
+    </div>
+
+    <!-- قسم بوت التداول الآلي الذكي -->
+    <section id="agent-view" class="agent-view" hidden aria-label="بوت التداول الآلي الذكي">
+      <header class="agent-hero">
+        <div class="agent-hero__bot">
+          <span class="agent-hero__avatar">🤖</span>
+          <span class="agent-hero__ring"></span>
+        </div>
+        <div class="agent-hero__text">
+          <span class="agent-hero__eyebrow">AI Smart Trading Bot · صفقات السوق الحية</span>
+          <h2 class="agent-hero__title">بوت التداول الآلي الذكي</h2>
+          <p class="agent-hero__sub">البوت بقى تحت إمرة «مساعد BallourTrade (BallourTrade AI)» بالكامل: بيفتح ويقفل صفقات شراء/بيع تجريبية على حركة السعر، لكن ممنوع عليه يفتح أي صفقة من نفسه — كل مركز بيعدي أولاً على فلتر فني (RSI + EMA 9/21 + السيولة والتقلب) وبعدها بوابة مخاطر المساعد الذكي (مساعد BallourTrade) اللي بتراجع الأصل والسوق وتقبل أو ترفض كتابياً. كل صفقة بتتفتح بوقف خسارة إجباري ومخاطرة 1%–2% من رصيد الحساب، والرفض بيظهر في سجل التقييم كـ «رفض AI» من غير ما الصفقة تتسجل أو تظهر. أرباح وخسائر كل مركز بتتحدث لحظياً بسعر السوق الحقيقي، وتقدر تشغّل صفقات خاطفة مدتها 5 ثواني لحد دقيقة مع عداد تنازلي وإغلاق تلقائي بالثانية.</p>
+        </div>
+        <div class="agent-hero__status" id="agent-hero-status" data-on="false">
+          <span class="agent-status-dot"></span>
+          <span id="agent-status-label">متوقف</span>
+        </div>
+      </header>
+
+      <div class="agent-gate" id="agent-gate" hidden>
+        <span class="agent-gate__icon">🔒</span>
+        <h3>البوت الذكي متاح في الباقات المدفوعة (أسبوعي · شهري · سنوي)</h3>
+        <p>رقّي اشتراكك عشان تفعّل التداول الآلي اللحظي مع تتبّع المراكز ونسبة النجاح والأرباح.</p>
+        <button class="agent-gate__btn" id="agent-gate-upgrade" type="button">ترقية الاشتراك</button>
+      </div>
+
+      <div class="agent-body" id="agent-body">
+        <div class="agent-grid">
+          <div class="agent-card agent-card--control">
+            <div class="agent-card__head"><h3>التحكم في البوت</h3><span class="agent-chip" id="agent-plan-chip">FREE</span></div>
+            <button class="agent-toggle" id="agent-toggle" type="button" aria-pressed="false">
+              <span class="agent-toggle__track"><span class="agent-toggle__thumb"></span></span>
+              <span class="agent-toggle__label" id="agent-toggle-label">تفعيل البوت</span>
+            </button>
+            <button class="agent-toggle agent-toggle--sm" id="agent-protect" type="button" aria-pressed="true">
+              <span class="agent-toggle__track"><span class="agent-toggle__thumb"></span></span>
+              <span class="agent-toggle__label">حماية رأس المال التلقائية <span class="ai-badge">AI</span></span>
+            </button>
+            <div class="agent-field">
+              <span>الاستراتيجية</span>
+              <div class="agent-seg" id="agent-strategy">
+                <button type="button" data-strategy="momentum" class="is-active">زخم Momentum</button>
+                <button type="button" data-strategy="meanrev">ارتداد Mean-Rev</button>
+              </div>
+            </div>
+            <div class="agent-field">
+              <span>مستوى المخاطرة</span>
+              <div class="agent-seg" id="agent-risk">
+                <button type="button" data-risk="low">منخفض</button>
+                <button type="button" data-risk="med" class="is-active">متوسط</button>
+                <button type="button" data-risk="high">عالي</button>
+              </div>
+            </div>
+            <div class="agent-field">
+              <span>مخاطرة كل صفقة <b class="agent-duration-val" id="agent-riskpct-val">1.5%</b> <span class="ai-badge">SL إجباري</span></span>
+              <div class="agent-seg" id="agent-riskpct" role="group" aria-label="نسبة المخاطرة لكل صفقة">
+                <button type="button" data-riskpct="1">1%</button>
+                <button type="button" data-riskpct="1.5" class="is-active">1.5%</button>
+                <button type="button" data-riskpct="2">2%</button>
+              </div>
+              <small class="agent-duration-hint" id="agent-risk-note">—</small>
+            </div>
+            <div class="agent-field">
+              <span>وتيرة التداول</span>
+              <div class="agent-seg" id="agent-aggro">
+                <button type="button" data-aggro="calm">هادئة</button>
+                <button type="button" data-aggro="normal" class="is-active">متوسطة</button>
+                <button type="button" data-aggro="fast">سريعة</button>
+              </div>
+            </div>
+            <div class="agent-field">
+              <span>مدة الصفقة الخاطفة <b class="agent-duration-val" id="agent-duration-val">1m</b></span>
+              <div class="agent-seg agent-seg--dur" id="agent-duration" role="group" aria-label="مدة الصفقة">
+                <button type="button" data-duration="5000">5s</button>
+                <button type="button" data-duration="10000">10s</button>
+                <button type="button" data-duration="15000">15s</button>
+                <button type="button" data-duration="30000">30s</button>
+                <button type="button" data-duration="60000" class="is-active">1m</button>
+              </div>
+              <small class="agent-duration-hint">المركز بيتقفل تلقائياً عند انتهاء العداد بالسعر اللحظي.</small>
+            </div>
+            <div class="agent-field agent-field--assets">
+              <span>الأصول المفضلة <b class="agent-duration-val" id="agent-assets-count">3</b></span>
+              <div class="agent-asset-tabs" id="agent-asset-tabs" role="tablist" aria-label="فئات الأصول">
+                <button type="button" data-asset-tab="crypto" class="is-active" role="tab" aria-selected="true">عملات رقمية</button>
+                <button type="button" data-asset-tab="commodity" role="tab" aria-selected="false">معادن</button>
+                <button type="button" data-asset-tab="stock" role="tab" aria-selected="false">أسهم عالمية</button>
+              </div>
+              <div class="agent-assets" id="agent-assets" role="group" aria-label="اختيار الأصول المفضلة"></div>
+              <small class="agent-duration-hint" id="agent-assets-note">—</small>
+            </div>
+            <div class="agent-field">
+              <span>أقصى مراكز مفتوحة <b class="agent-maxpos-val" id="agent-maxpos-val">3</b></span>
+              <input class="agent-range" id="agent-maxpos" type="range" min="1" max="6" step="1" value="3" aria-label="أقصى عدد مراكز مفتوحة">
+            </div>
+            <button class="agent-analyze" id="agent-analyze" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-7 4 14 2.5-7h5"/></svg>
+              افتح صفقة بأقوى إشارة الآن
+            </button>
+          </div>
+
+          <div class="agent-card agent-card--stats">
+            <div class="agent-card__head"><h3>أداء البوت</h3><span class="agent-live">● مباشر</span></div>
+            <div class="agent-winrate">
+              <svg class="agent-gauge" viewBox="0 0 120 120" aria-hidden="true">
+                <defs><linearGradient id="agentGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0b90b"/><stop offset="1" stop-color="#fcd535"/></linearGradient></defs>
+                <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="10"/>
+                <circle id="agent-gauge-arc" cx="60" cy="60" r="50" fill="none" stroke="url(#agentGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/>
+              </svg>
+              <div class="agent-winrate__center"><b id="agent-winrate">—</b><span>نسبة النجاح</span></div>
+            </div>
+            <div class="agent-stats-grid">
+              <div><b id="agent-stat-trades">0</b><span>صفقات منفذة</span></div>
+              <div><b id="agent-stat-accepted">0</b><span>مراكز مفتوحة</span></div>
+              <div><b id="agent-stat-wins">0</b><span>رابحة</span></div>
+              <div><b id="agent-stat-losses">0</b><span>خاسرة</span></div>
+            </div>
+            <div class="agent-profit"><span>صافي الربح المحقق</span><b id="agent-stat-profit">0.00 USDT</b></div>
+          </div>
+        </div>
+
+        <div class="agent-section-head">
+          <h3>بوابة مخاطر مساعد BallourTrade <span class="ai-badge">BallourTrade AI</span></h3>
+          <span class="agent-section-note" id="ai-note">—</span>
+        </div>
+        <div class="ai-feed" id="ai-feed"></div>
+
+        <div class="agent-section-head">
+          <h3>المراكز المفتوحة <span class="agent-live-dot" aria-hidden="true"></span></h3>
+          <span class="agent-section-note" id="bot-positions-note">0 مركز مفتوح · PnL لحظي</span>
+        </div>
+        <div class="pos-table-wrap">
+          <table class="pos-table">
+            <thead>
+              <tr><th>المصدر</th><th>الأصل</th><th>الاتجاه</th><th>سعر الدخول</th><th>السعر الحالي</th><th>وقف الخسارة</th><th>الحجم</th><th>الربح/الخسارة اللحظي</th><th>المدة المتبقية</th><th></th></tr>
+            </thead>
+            <tbody id="bot-positions-body"></tbody>
+          </table>
+          <div class="pos-empty" id="bot-positions-empty">
+            <span class="pos-empty__icon" aria-hidden="true">📡</span>
+            <p>مفيش مراكز مفتوحة دلوقتي. فعّل البوت وهيبدأ يفتح صفقات على حركة السعر، أو افتح صفقة يدوية من صفحة التداول وهتظهر هنا بربحها وخسارتها اللحظية.</p>
+          </div>
+        </div>
+
+        <div class="agent-section-head">
+          <h3>لوحة الأداء والتنبيهات <span class="ai-badge">AI TRACKER</span></h3>
+          <span class="agent-section-note" id="agent-perf-note">—</span>
+        </div>
+        <div class="agent-perf" id="agent-perf">
+          <div class="agent-perf__metrics">
+            <div><span>صفقات مقفولة</span><b id="perf-closed">0</b></div>
+            <div><span>رابحة / خاسرة</span><b id="perf-wl">0 / 0</b></div>
+            <div><span>ضربات وقف الخسارة</span><b id="perf-sl" class="down">0</b></div>
+            <div><span>متوسط الربح</span><b id="perf-avg-win" class="up">+0.00</b></div>
+            <div><span>متوسط الخسارة</span><b id="perf-avg-loss" class="down">−0.00</b></div>
+            <div><span>Profit Factor</span><b id="perf-pf">—</b></div>
+          </div>
+          <div class="pos-table-wrap perf-table-wrap">
+            <table class="pos-table perf-table">
+              <thead>
+                <tr><th>الأصل</th><th>الاتجاه</th><th>الدخول</th><th>الخروج</th><th>سبب الإغلاق</th><th>الربح/الخسارة</th><th>الوقت</th></tr>
+              </thead>
+              <tbody id="agent-trades-body"></tbody>
+            </table>
+            <div class="pos-empty" id="agent-trades-empty">
+              <span class="pos-empty__icon" aria-hidden="true">📊</span>
+              <p>مفيش صفقات مقفولة لسه. أول ما البوت يقفل صفقة (وقف خسارة / جني أرباح / إغلاق زمني) هتلاقيها هنا بسبب الإغلاق ونتيجتها.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="agent-section-head">
+          <h3>النسخ الذكي للاستراتيجيات <span class="ai-badge">AI FILTER</span></h3>
+          <span class="agent-section-note" id="copy-note">—</span>
+        </div>
+        <div class="strat-grid" id="strat-grid"></div>
+        <div class="copy-allocs" id="copy-allocs"></div>
+
+        <div class="agent-section-head"><h3>سجل البوت المباشر</h3><span class="agent-section-note" id="agent-history-note">—</span></div>
+        <div class="agent-history" id="agent-history"></div>
+      </div>
+    </section>
+
+    <!-- نافذة خطط الاشتراك -->
+    <div class="modal plans-modal" id="plans-modal" hidden>
+      <div class="modal__backdrop" data-plans-close></div>
+      <div class="modal__panel modal__panel--wide" role="dialog" aria-modal="true" aria-labelledby="plans-title">
+        <header class="modal__head">
+          <h2 id="plans-title">خطط الاشتراك</h2>
+          <button class="icon-btn" type="button" data-plans-close aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </header>
+        <div class="plans-body">
+          <p class="plans-sub">اختار الباقة المناسبة ليك — دفع فوري وآمن عبر PayPal، أو تحويل يدوي (إنستاباي · بنك · محفظة) مع تفعيل بعد مراجعة رقم العملية.</p>
+          <div class="plans-grid" id="plans-grid"></div>
+          <div class="premium-panel">
+            <div class="premium-panel__head">
+              <span class="premium-panel__icon">🧠</span>
+              <div><b>AI Super Analysis — النسخة الاحترافية</b><small>محرك التقييم المتقدم + حماية رأس المال + النسخ الذكي، تحت باقة مدفوعة</small></div>
+            </div>
+            <ul class="premium-panel__list">
+              <li>تقييم كل صفقة من 100 بناءً على RSI والمتوسطات المتحركة والسيولة والتقلب.</li>
+              <li>رفض تلقائي للصفقات عالية المخاطرة قبل التنفيذ لحماية المحفظة.</li>
+              <li>إغلاق أو تعديل وقف الخسارة تلقائياً عند ظهور مؤشرات انعكاس مبكرة.</li>
+              <li>فلترة صفقات نسخ الاستراتيجيات — مفيش صفقة عشوائية بتتنسخ.</li>
+            </ul>
+            <div class="premium-panel__foot"><span class="ai-badge">PREMIUM</span><span>متاح في الباقات المدفوعة (أسبوعي · شهري · سنوي)</span><button class="premium-panel__cta" type="button" id="premium-cta">اشترك الآن</button></div>
+          </div>
+          <div class="plans-matrix" id="plans-matrix"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- نافذة الدفع (إنستاباي / بنك / محفظة / PayPal) -->
+    <div class="modal checkout-modal" id="checkout-modal" hidden>
+      <div class="modal__backdrop" data-checkout-close></div>
+      <div class="modal__panel modal__panel--checkout" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+        <header class="modal__head">
+          <h2 id="checkout-title">إتمام الاشتراك</h2>
+          <button class="icon-btn" type="button" data-checkout-close aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </header>
+
+        <div class="checkout" id="checkout-body">
+          <div class="checkout__summary">
+            <div class="checkout__plan">
+              <span class="checkout__plan-icon" id="checkout-plan-icon">⚡</span>
+              <div class="checkout__plan-id"><b id="checkout-plan-name">اشتراك شهري</b><small id="checkout-plan-tag">30 يوماً</small></div>
+              <div class="checkout__price"><b id="checkout-price">500 ج.م</b><span id="checkout-period">/شهر</span></div>
+            </div>
+            <div class="checkout__amount">
+              <div class="checkout__amount-main">
+                <span>المبلغ المطلوب بالضبط</span>
+                <strong id="checkout-amount">—</strong>
+              </div>
+              <small>حوّل نفس المبلغ بالكسور بالظبط — الكسور دي بتميّز طلبك عن أي طلب تاني.</small>
+            </div>
+            <ul class="checkout__benefits" id="checkout-benefits"></ul>
+          </div>
+
+          <form class="checkout__form" id="checkout-form" novalidate autocomplete="off">
+            <div class="pay-methods" id="pay-methods" role="tablist" aria-label="وسيلة الدفع">
+              <button class="pay-method is-active" type="button" data-pay-method="instapay" role="tab" aria-selected="true">
+                <span class="pay-method__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-2 9H6L4 8z"/><path d="M7 8V6a2 2 0 0 1 2-2h9l-2 9"/></svg></span>
+                <span>إنستاباي</span>
+              </button>
+              <button class="pay-method" type="button" data-pay-method="bank" role="tab" aria-selected="false">
+                <span class="pay-method__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6"/><path d="M5 10v9h14v-9"/><path d="M9 19v-5h6v5"/></svg></span>
+                <span>تحويل بنكي</span>
+              </button>
+              <button class="pay-method" type="button" data-pay-method="wallet" role="tab" aria-selected="false">
+                <span class="pay-method__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h12v4"/><path d="M3 7v10a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><path d="M16 14h1"/></svg></span>
+                <span>محفظة إلكترونية</span>
+              </button>
+              <button class="pay-method" type="button" data-pay-method="paypal" role="tab" aria-selected="false">
+                <span class="pay-method__icon pay-method__icon--pp" aria-hidden="true">P</span>
+                <span>PayPal</span>
+              </button>
+            </div>
+
+            <div class="pay-panel" data-pay-panel="instapay">
+              <div class="pay-account" id="pay-instapay-fields"></div>
+              <p class="pay-hint">حوّل المبلغ على رقم إنستاباي ده، وبعدها اكتب رقم العملية المرجعي تحت.</p>
+            </div>
+            <div class="pay-panel" data-pay-panel="bank" hidden>
+              <div class="pay-account" id="pay-bank-fields"></div>
+              <p class="pay-hint">حوّل المبلغ على الحساب البنكي، وبعدها اكتب رقم العملية أو رقم الحوالة تحت.</p>
+            </div>
+            <div class="pay-panel" data-pay-panel="wallet" hidden>
+              <div class="pay-account" id="pay-wallet-fields"></div>
+              <p class="pay-hint">حوّل المبلغ على رقم المحفظة، وبعدها اكتب رقم العملية المرجعي تحت.</p>
+            </div>
+            <div class="pay-panel" data-pay-panel="paypal" hidden>
+              <div class="paypal-box">
+                <div class="paypal-box__head"><span class="paypal-box__logo">PayPal</span><span>دفع فوري آمن</span></div>
+                <div id="paypal-button-container" class="paypal-box__btn"></div>
+                <p class="pay-hint" id="paypal-note">هيتم تفعيل الباقة تلقائياً فور تأكيد الدفع من PayPal.</p>
+              </div>
+            </div>
+
+            <label class="co-field" id="co-reference-field">
+              <span>رقم العملية المرجعي <em class="co-required">*</em></span>
+              <input id="co-reference" type="text" autocomplete="off" spellcheck="false" maxlength="120" placeholder="مثال: 1234567890" required>
+            </label>
+            <label class="co-field" id="co-note-field">
+              <span>ملاحظات (اختياري)</span>
+              <textarea id="co-note" rows="2" maxlength="400" placeholder="أي تفاصيل تساعد الإدارة في المراجعة"></textarea>
+            </label>
+
+            <p class="checkout__error" id="checkout-error" hidden></p>
+            <button class="checkout__submit" id="checkout-submit" type="submit">
+              <span class="checkout__submit-txt" id="checkout-submit-txt">إرسال طلب التفعيل</span>
+              <span class="checkout__spinner" hidden></span>
+            </button>
+            <p class="checkout__secure">🔒 بياناتك محمية — الطلب بيتراجع من الإدارة، وPayPal بيفعّل الباقة تلقائياً بعد تأكيد الدفع.</p>
+          </form>
+        </div>
+
+        <div class="checkout-success" id="checkout-success" hidden>
+          <div class="checkout-success__ring"><span>⏳</span></div>
+          <h3 id="checkout-success-title">تم تسجيل طلب الاشتراك</h3>
+          <p id="checkout-success-sub">الطلب بانتظار موافقة الأدمن — هيتفعّل تلقائياً على حسابك بعد المراجعة.</p>
+          <ul class="checkout-success__list" id="checkout-success-list"></ul>
+          <button class="checkout-success__btn" id="checkout-success-done" type="button">تمام — ابدأ التداول</button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- نافذة ربط استراتيجية -->
+    <div class="modal strat-modal" id="strat-modal" hidden>
+      <div class="modal__backdrop" data-strat-close></div>
+      <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="strat-modal-title">
+        <header class="modal__head">
+          <h2 id="strat-modal-title">ربط محفظتك باستراتيجية آلية</h2>
+          <button class="icon-btn" type="button" data-strat-close aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </header>
+        <div class="strat-modal__body">
+          <div class="copy-modal__trader" id="strat-modal-head"></div>
+          <label class="copy-amount">
+            <span class="copy-amount__label">رأس المال المخصص للنسخ</span>
+            <span class="copy-amount__field">
+              <input id="strat-amount" type="number" min="50" step="50" value="250" inputmode="decimal">
+              <span class="copy-amount__unit">USDT</span>
+            </span>
+          </label>
+          <div class="copy-presets" id="strat-presets">
+            <button type="button" data-copy-amt="100">100</button>
+            <button type="button" data-copy-amt="250" class="is-active">250</button>
+            <button type="button" data-copy-amt="500">500</button>
+            <button type="button" data-copy-amt="max">الكل</button>
+          </div>
+          <div class="copy-modal__info"><span>الرصيد المتاح</span><b id="strat-avail">—</b></div>
+          <p class="copy-modal__hint" id="strat-filter-note">—</p>
+          <button class="copy-confirm" id="strat-confirm" type="button">تأكيد الربط والنسخ الذكي</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <div class="footer__brand"><img class="footer__logo" src="/static/img/ballour-lockup.png" alt="BallourTrade — AI Trading Platform"></div>
+      <p class="footer__admin-row" hidden>
+        <button class="footer__admin" id="admin-open" type="button" hidden>لوحة إدارة المنصة</button>
+      </p>
+    </footer>
+  </main>
+
+    <!-- تحذير المخاطر الذكي (AI Risk Warning) -->
+    <div class="modal risk-modal" id="risk-modal" hidden>
+      <div class="modal__backdrop" data-risk-close></div>
+      <div class="modal__panel modal__panel--risk" role="alertdialog" aria-modal="true" aria-labelledby="risk-title">
+        <div class="risk-head">
+          <span class="risk-head__icon" id="risk-head-icon" aria-hidden="true">🛡️</span>
+          <div class="risk-head__text">
+            <h2 id="risk-title">مساعد BallourTrade · مراجعة الصفقة</h2>
+            <small id="risk-sub">BallourTrade AI · PRE-TRADE REVIEW</small>
+          </div>
+          <span class="risk-level" id="risk-level">بيراجع…</span>
+        </div>
+        <div class="risk-agent">
+          <span class="risk-agent__badge">مساعد BallourTrade</span>
+          <span class="risk-agent__note" id="risk-agent-note">بيراجع الأصل والسوق دلوقتي…</span>
+        </div>
+        <div class="risk-gauge">
+          <div class="risk-gauge__bar"><span id="risk-gauge-fill"></span></div>
+          <div class="risk-gauge__meta"><span id="risk-gauge-label">درجة المخاطرة</span><b id="risk-pct">—</b></div>
+        </div>
+        <p class="risk-msg" id="risk-msg"></p>
+        <div class="risk-metrics" id="risk-metrics"></div>
+        <p class="risk-advice" id="risk-advice"></p>
+        <div class="risk-actions">
+          <button class="risk-btn risk-btn--safe" id="risk-cancel" type="button">إلغاء</button>
+          <button class="risk-btn risk-btn--ignore" id="risk-ignore" type="button">تنفيذ الصفقة التجريبية</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- شريط تحذير عائم للمراكز المفتوحة -->
+    <div class="risk-banner" id="risk-banner" role="alert" hidden>
+      <span class="risk-banner__icon">⚠️</span>
+      <div class="risk-banner__txt">
+        <b id="risk-banner-title">تحذير ذكي</b>
+        <small id="risk-banner-msg"></small>
+      </div>
+      <button class="risk-banner__btn risk-banner__btn--close" id="risk-banner-close" type="button">إغلاق المركز</button>
+      <button class="risk-banner__btn" id="risk-banner-dismiss" type="button">تجاهل</button>
+    </div>
+
+  <!-- نافذة تفاصيل المحفظة: الرصيد + الأرباح والخسائر + سجل الصفقات المنتهية -->
+  <div class="modal wallet-modal" id="wallet-modal" hidden>
+    <div class="modal__backdrop" data-wallet-close></div>
+    <div class="modal__panel modal__panel--wallet" role="dialog" aria-modal="true" aria-labelledby="wallet-title">
+      <header class="wallet-head">
+        <div class="wallet-head__title">
+          <span class="wallet-head__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1-2-2v0a2 2 0 0 1 2-2h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1"/><circle cx="16.5" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>
+          </span>
+          <div><h2 id="wallet-title">تفاصيل المحفظة</h2><small>محفظة تجريبية · Spot USDT</small></div>
+        </div>
+        <button class="icon-btn" type="button" id="wallet-close" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="wallet-hero">
+        <span class="wallet-hero__label">الرصيد الحالي</span>
+        <div class="wallet-hero__value"><b id="wallet-balance">—</b><span>USDT</span></div>
+        <div class="wallet-hero__meta">
+          <span id="wallet-trade-count">0 صفقة منتهية</span>
+          <span id="wallet-winrate">نسبة النجاح —</span>
+        </div>
+      </div>
+
+      <div class="wallet-stats">
+        <article class="wallet-stat wallet-stat--up">
+          <span>إجمالي الأرباح</span>
+          <b id="wallet-profit">+0.00</b>
+          <small>Total Profit · USDT</small>
+        </article>
+        <article class="wallet-stat wallet-stat--down">
+          <span>إجمالي الخسائر</span>
+          <b id="wallet-loss">−0.00</b>
+          <small>Total Loss · USDT</small>
+        </article>
+        <article class="wallet-stat" id="wallet-net-card">
+          <span>صافي الربح</span>
+          <b id="wallet-net">0.00</b>
+          <small>Net PnL · USDT</small>
+        </article>
+      </div>
+
+      <section class="wallet-history">
+        <header class="wallet-history__head">
+          <h3>سجل الصفقات المنتهية</h3>
+          <small>محسوبة بعد العمولة</small>
+        </header>
+        <div class="wallet-history__body" id="wallet-history-body"></div>
+      </section>
+
+      <div class="wallet-actions">
+        <button class="wallet-action wallet-action--trade" id="wallet-trade" type="button">فتح شاشة التداول</button>
+        <button class="wallet-action" id="wallet-done" type="button">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- الشارت الحي التفاعلي -->
+  <div class="modal livechart-modal" id="livechart-modal" hidden>
+    <div class="modal__backdrop" data-lc-close></div>
+    <div class="modal__panel modal__panel--livechart" role="dialog" aria-modal="true" aria-labelledby="lc-title">
+      <header class="lc-head">
+        <div class="lc-head__title">
+          <span class="lc-head__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l3-4 3 3 4-6"/></svg>
+          </span>
+          <div><h2 id="lc-title">الشارت الحي</h2><small>تحديث ثانية بثانية · مؤشرات SMA 9 / 21</small></div>
+        </div>
+        <div class="lc-head__right">
+          <select id="lc-asset" aria-label="اختر السوق"></select>
+          <button class="icon-btn" type="button" id="lc-close" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="lc-quote">
+        <div class="lc-quote__main">
+          <b id="lc-price">—</b>
+          <span id="lc-symbol">—</span>
+          <em id="lc-chg">—</em>
+        </div>
+        <div class="lc-quote__stats">
+          <span>أعلى الجلسة <b id="lc-high">—</b></span>
+          <span>أدنى الجلسة <b id="lc-low">—</b></span>
+          <span>RSI 14 <b id="lc-rsi">—</b></span>
+        </div>
+      </div>
+
+      <div class="lc-chart-wrap">
+        <canvas id="lc-canvas" aria-label="رسم سعري لحظي مع خطوط المؤشرات"></canvas>
+        <div class="lc-legend">
+          <span class="lc-legend__price">السعر</span>
+          <span class="lc-legend__fast">SMA 9</span>
+          <span class="lc-legend__slow">SMA 21</span>
+        </div>
+        <div class="lc-cross" id="lc-cross" hidden>
+          <b id="lc-cross-price">—</b>
+          <span id="lc-cross-time">—</span>
+        </div>
+      </div>
+
+      <div class="lc-foot">
+        <div class="lc-window" id="lc-window-seg" role="group" aria-label="مدة النافذة">
+          <button type="button" data-lc-win="30">30ث</button>
+          <button type="button" data-lc-win="60" class="is-active">60ث</button>
+          <button type="button" data-lc-win="120">120ث</button>
+        </div>
+        <div class="lc-meta">
+          <span>تكات <b id="lc-ticks">0</b></span>
+          <span>آخر تحديث <b id="lc-updated">—</b></span>
+        </div>
+        <button class="lc-trade" id="lc-trade" type="button">تداول السوق ده</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- الملف الشخصي والإنجازات -->
+  <div class="modal profile-modal" id="profile-modal" hidden>
+    <div class="modal__backdrop" data-profile-close></div>
+    <div class="modal__panel modal__panel--profile" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+      <header class="profile-head">
+        <div class="profile-id">
+          <button class="profile-avatar" type="button" id="profile-avatar-btn" title="تغيير الصورة الشخصية" aria-label="تغيير الصورة الشخصية">
+            <img id="profile-avatar-img" alt="صورة المتداول" hidden>
+            <span class="profile-avatar__fallback" id="profile-avatar-fallback" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+            </span>
+            <span class="profile-avatar__cam" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3"/></svg>
+            </span>
+          </button>
+          <input type="file" id="profile-avatar-input" accept="image/png,image/jpeg,image/webp" hidden>
+          <div class="profile-id__text">
+            <h2 id="profile-title">ملف المتداول</h2>
+            <small>BallourTrade · حساب تجريبي</small>
+            <span class="profile-id__meta">
+              <span class="profile-traderid" title="معرّف المتداول الخاص بك">
+                <b id="profile-trader-id" dir="ltr">BT-1100</b>
+                <button class="profile-traderid__copy" type="button" id="profile-trader-copy" aria-label="نسخ معرّف المتداول" title="نسخ المعرّف">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H5a1 1 0 0 0-1 1v10"/></svg>
+                </button>
+              </span>
+              <span class="royal-badge" id="profile-royal-badge" hidden>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4 6.2 20.4l1.1-6.4L2.6 9.4l6.5-.9z"/></svg>
+                Super Admin
+              </span>
+            </span>
+          </div>
+        </div>
+        <button class="icon-btn" type="button" id="profile-close" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="profile-tabs" role="tablist" aria-label="أقسام ملف المتداول">
+        <button class="profile-tab is-active" type="button" role="tab" aria-selected="true" data-profile-tab="identity">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+          <span>الهوية والأمان</span>
+        </button>
+        <button class="profile-tab" type="button" role="tab" aria-selected="false" data-profile-tab="plan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-1.6 11H4.6z"/><path d="M5 21h14"/></svg>
+          <span>الباقة والاشتراك</span>
+        </button>
+        <button class="profile-tab" type="button" role="tab" aria-selected="false" data-profile-tab="xp">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>
+          <span>الإنجازات (XP)</span>
+        </button>
+        <button class="profile-tab" type="button" role="tab" aria-selected="false" data-profile-tab="journal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 11h6"/></svg>
+          <span>التعلم والدفتر</span>
+        </button>
+      </div>
+
+      <div class="profile-body">
+        <!-- تبويب الهوية والأمان -->
+        <section class="profile-tabpanel is-active" data-profile-panel="identity" role="tabpanel" aria-label="الهوية والأمان">
+          <section class="profile-account" id="profile-account">
+            <!-- كارت الهوية -->
+            <div class="acct-card">
+              <header class="acct-card__head">
+                <span class="acct-card__icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+                </span>
+                <div><h3>الهوية</h3><small>بياناتك الأساسية وحالة التحقق</small></div>
+              </header>
+              <div class="pa-grid">
+                <label class="co-field">
+                  <span>الاسم الكامل</span>
+                  <input id="pa-fullname" type="text" maxlength="60" autocomplete="name">
+                </label>
+                <label class="co-field">
+                  <span>البريد الإلكتروني</span>
+                  <span class="pa-inline">
+                    <input id="pa-email" type="email" dir="ltr" readonly>
+                    <button class="pa-inline__btn" id="pa-email-toggle" type="button">تغيير</button>
+                  </span>
+                  <small class="co-field__hint" id="pa-email-hint">—</small>
+                </label>
+                <label class="co-field">
+                  <span>رقم الهاتف <em class="pa-verify" id="pa-phone-badge" hidden>✓ موثّق</em></span>
+                  <input id="pa-phone" type="tel" dir="ltr" maxlength="24">
+                  <small class="co-field__hint" id="pa-phone-hint">—</small>
+                </label>
+                <label class="co-field">
+                  <span>ملاحظات الحساب</span>
+                  <textarea id="pa-note" maxlength="500" rows="2" placeholder="ملاحظاتك أو تفضيلاتك الشخصية (اختياري)"></textarea>
+                </label>
+              </div>
+              <p class="checkout__error" id="pa-error" role="alert" hidden></p>
+              <div class="pa-actions">
+                <button class="wallet-action" id="pa-save" type="button">حفظ البيانات</button>
+                <button class="wallet-action wallet-action--ghost" id="pa-phone-send" type="button">تأكيد رقم الهاتف</button>
+              </div>
+              <div class="pa-change" id="pa-phone-change" hidden>
+                <p>تأكيد الرقم <b id="pa-phone-target" dir="ltr"></b> — هنبعت كود 6 أرقام على بريدك.</p>
+                <div class="pa-code-row">
+                  <input id="pa-phone-code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" dir="ltr" aria-label="كود تأكيد رقم الهاتف">
+                  <button class="wallet-action" id="pa-phone-verify" type="button">تأكيد الرقم</button>
+                </div>
+                <div class="pa-code-row">
+                  <button class="wallet-action wallet-action--ghost" id="pa-phone-resend" type="button">إعادة إرسال الكود</button>
+                </div>
+                <small class="co-field__hint" id="pa-phone-email-hint">اكتب الكود اللي وصلك على بريدك — صالح 10 دقايق.</small>
+              </div>
+              <div class="pa-change" id="pa-email-change" hidden>
+                <p>غيّر بريدك الإلكتروني — هنبعت كود تأكيد على بريدك الحالي.</p>
+                <div class="pa-code-row">
+                  <input id="pa-email-new" type="email" placeholder="new@example.com" dir="ltr" aria-label="البريد الجديد">
+                  <button class="wallet-action" id="pa-email-send" type="button">إرسال كود</button>
+                </div>
+                <div class="pa-code-row pa-code-row--otp" id="pa-email-verify-row" hidden>
+                  <input id="pa-email-code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" dir="ltr" aria-label="كود تأكيد البريد">
+                  <button class="wallet-action" id="pa-email-verify" type="button">تأكيد البريد</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- كارت الأمان -->
+            <div class="acct-card">
+              <header class="acct-card__head">
+                <span class="acct-card__icon acct-card__icon--gold">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                </span>
+                <div><h3>الأمان</h3><small>غيّر كلمة المرور بشكل دوري</small></div>
+              </header>
+              <div class="pa-grid">
+                <label class="co-field" id="pa-current-wrap">
+                  <span>كلمة المرور الحالية</span>
+                  <input id="pa-current" type="password" autocomplete="current-password" maxlength="128" dir="ltr">
+                </label>
+                <label class="co-field">
+                  <span>كلمة المرور الجديدة</span>
+                  <input id="pa-new" type="password" autocomplete="new-password" minlength="8" maxlength="128" dir="ltr">
+                </label>
+              </div>
+              <div class="pa-actions">
+                <button class="wallet-action" id="pa-pass-save" type="button">تغيير كلمة المرور</button>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- تبويب الباقة والاشتراك -->
+        <section class="profile-tabpanel" data-profile-panel="plan" role="tabpanel" aria-label="الباقة والاشتراك" hidden>
+          <div class="acct-card" id="profile-plan-card">
+            <header class="acct-card__head">
+              <span class="acct-card__icon acct-card__icon--violet">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-1.6 11H4.6z"/><path d="M5 21h14"/></svg>
+              </span>
+              <div><h3>الباقة والاشتراك</h3><small>حالة اشتراكك والرصيد الفعلي لحسابك</small></div>
+              <b class="pa-state" id="pa-sub-state">—</b>
+            </header>
+            <div class="pa-sub">
+              <div><span>الباقة</span><b id="pa-sub-plan">—</b></div>
+              <div><span>حالة الاشتراك</span><b id="pa-sub-label">—</b></div>
+              <div><span>تاريخ الانتهاء</span><b id="pa-sub-expiry">—</b></div>
+              <div><span>الأيام المتبقية</span><b id="pa-sub-days">—</b></div>
+              <div><span>الرصيد الفعلي (قاعدة البيانات)</span><b id="profile-balance">—</b></div>
+              <div><span>نقاط الأسبوع</span><b id="profile-week-xp-2">0 / 1000 XP</b></div>
+              <p class="pa-sub__note" id="pa-sub-note" hidden></p>
+            </div>
+            <div class="pa-actions">
+              <button class="wallet-action" id="pa-upgrade" type="button">ترقية الباقة / إدارة الاشتراك</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- تبويب الإنجازات والشارات -->
+        <section class="profile-tabpanel" data-profile-panel="xp" role="tabpanel" aria-label="الإنجازات والشارات" hidden>
+          <div class="profile-level">
+            <div class="profile-level__top">
+              <span class="profile-level__badge" id="profile-level">المستوى 1 · مبتدئ</span>
+              <span class="profile-level__xp"><b id="profile-xp">0</b> XP</span>
+            </div>
+            <div class="profile-level__bar"><i id="profile-xp-bar"></i></div>
+            <small id="profile-next">لسه بدري — ابدأ أول صفقة</small>
+            <div class="profile-week">
+              <div class="profile-week__top">
+                <span>نقاط الأسبوع</span>
+                <b><span id="profile-week-xp">0</span> / 1000 XP</b>
+              </div>
+              <div class="profile-week__bar"><i id="profile-week-bar"></i></div>
+              <small id="profile-week-label">40 XP لكل 1000$ ربح · +50 بونص لأي صفقة ≥ 2000$</small>
+            </div>
+          </div>
+
+          <div class="profile-stats">
+            <article><span>صفقات مغلقة</span><b id="profile-stat-trades">0</b></article>
+            <article><span>نسبة النجاح</span><b id="profile-stat-winrate">—</b></article>
+            <article><span>صافي PnL</span><b id="profile-stat-net">0.00</b></article>
+            <article><span>رصيد المحفظة</span><b id="profile-stat-balance">—</b></article>
+          </div>
+
+          <section class="profile-badges" id="profile-xp-card">
+            <header class="profile-badges__head">
+              <h3>الإنجازات والشارات</h3>
+              <b id="profile-badge-count">0 / 9</b>
+            </header>
+            <div class="profile-badge-grid" id="profile-badge-grid"></div>
+          </section>
+        </section>
+
+        <!-- تبويب التعلم ودفتر التداول -->
+        <section class="profile-tabpanel" data-profile-panel="journal" role="tabpanel" aria-label="التعلم ودفتر التداول" hidden>
+          <div id="profile-journal-content" class="profile-journal">
+            <div class="journal-loading">جارٍ تحميل بيانات التقدم والدفتر…</div>
+          </div>
+        </section>
+      </div>
+
+      <div class="profile-actions">
+        <button class="wallet-action wallet-action--ghost" id="profile-logout-alt" type="button">تسجيل الخروج</button>
+        <button class="wallet-action" id="profile-done" type="button">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- استكمال بيانات الحساب (إلزامي بعد دخول Google) -->
+  <div class="modal onboard-modal" id="onboard-modal" hidden>
+    <div class="modal__backdrop"></div>
+    <div class="modal__panel modal__panel--onboard" role="dialog" aria-modal="true" aria-labelledby="onboard-title">
+      <header class="onboard-head">
+        <span class="onboard-head__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.2-2.9 7.4-7 9-4.1-1.6-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+        </span>
+        <div>
+          <h2 id="onboard-title">استكمال بيانات الحساب</h2>
+          <small>خطوة واحدة وتقدر تبدأ التداول — اسمك ورقم هاتفك وكلمة مرور.</small>
+        </div>
+      </header>
+
+      <form class="onboard-form" id="onboard-form" novalidate>
+        <label class="co-field">
+          <span>الاسم الكامل</span>
+          <input id="onb-fullname" type="text" maxlength="60" autocomplete="name" placeholder="الاسم الكامل">
+        </label>
+        <label class="co-field">
+          <span>رقم الهاتف (بصيغة دولية)</span>
+          <input id="onb-phone" type="tel" dir="ltr" maxlength="24" placeholder="+201012345678">
+        </label>
+        <label class="co-field">
+          <span>كلمة المرور الجديدة</span>
+          <input id="onb-password" type="password" dir="ltr" autocomplete="new-password" minlength="8" maxlength="128" placeholder="8 أحرف على الأقل">
+        </label>
+        <label class="co-field">
+          <span>تأكيد كلمة المرور</span>
+          <input id="onb-password2" type="password" dir="ltr" autocomplete="new-password" minlength="8" maxlength="128" placeholder="أعد كتابة كلمة المرور">
+        </label>
+        <p class="checkout__error" id="onb-error" role="alert" hidden></p>
+        <button class="checkout__submit onboard-submit" id="onb-submit" type="submit">
+          <span class="onboard-submit__txt">إرسال كود التحقق</span>
+          <span class="checkout__spinner" hidden></span>
+        </button>
+      </form>
+
+      <form class="onboard-form" id="onboard-otp-form" hidden novalidate>
+        <p class="onboard-hint">بعتنالك كود من 6 أرقام على بريدك <b id="onboard-email" dir="ltr"></b> لتأكيد البيانات.</p>
+        <label class="co-field">
+          <span>كود التحقق</span>
+          <input id="onb-code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" dir="ltr">
+        </label>
+        <p class="checkout__error" id="onb-otp-error" role="alert" hidden></p>
+        <button class="checkout__submit onboard-submit" id="onb-verify" type="submit">
+          <span class="onboard-submit__txt">تأكيد واستكمال الحساب</span>
+          <span class="checkout__spinner" hidden></span>
+        </button>
+        <button class="wallet-action wallet-action--ghost" id="onb-resend" type="button">إعادة إرسال الكود</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- بوابة الدخول الإلزامية: تسجيل حساب Google أو بريد + كود تحقق -->
+  <div class="modal auth-modal auth-gate" id="account-modal" hidden>
+    <div class="modal__backdrop"></div>
+    <div class="modal__panel modal__panel--auth" role="dialog" aria-modal="true" aria-labelledby="account-title">
+      <header class="modal__head">
+        <div class="modal__head-text">
+          <h2 id="account-title">ادخل إلى BallourTrade AI</h2>
+          <small>سجّل حسابك وابدأ تجربة مجانية يومين — بدون إيداع</small>
+        </div>
+        <button class="icon-btn" type="button" id="account-close" aria-label="إغلاق" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="auth-hero">
+        <span class="auth-hero__mark" aria-hidden="true">
+          <img src="/static/img/ballour-mark.png" alt="">
+        </span>
+        <div class="auth-hero__text">
+          <b>BallourTrade AI</b>
+          <small>حساب تعليمي لمحاكاة التداول — جرّب استراتيجياتك وتعلّم خطوة بخطوة</small>
+        </div>
+      </div>
+
+      <div class="auth-tabs" id="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab is-active" data-auth-tab="login" role="tab" aria-selected="true">تسجيل الدخول</button>
+        <button type="button" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false">حساب جديد</button>
+      </div>
+
+      <div class="auth-google" id="auth-google" hidden>
+        <div class="auth-google__head">
+          <b>المتابعة بحساب Google</b>
+          <small>دخول سريع وآمن — بدون كلمة مرور</small>
+        </div>
+        <div class="auth-google__btn" id="google-btn"></div>
+        <button class="auth-google__fallback" id="google-fallback" type="button" hidden>
+          <span class="auth-google__logo" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="18" height="18" focusable="false">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            </svg>
+          </span>
+          <span class="auth-google__fallback-txt">المتابعة باستخدام Google</span>
+          <span class="auth-google__spin" aria-hidden="true"></span>
+        </button>
+        <p class="auth-google__hint" id="google-hint">حسابك هيتربط برصيد المحاكاة تلقائياً وتقدر تبدأ التدريب فوراً.</p>
+        <div class="auth-google__or" id="auth-google-or"><span>أو أكمل بالبريد الإلكتروني</span></div>
+        <p class="checkout__error" id="google-error" role="alert" hidden></p>
+      </div>
+
+      <!-- تبويب تسجيل الدخول -->
+      <form class="auth-form" id="login-form" novalidate hidden>
+        <label class="co-field">
+          <span>البريد الإلكتروني أو اسم المستخدم</span>
+          <input id="login-identifier" name="identifier" type="text" placeholder="you@example.com" autocomplete="username" maxlength="120" spellcheck="false" dir="ltr" required>
+        </label>
+
+        <label class="co-field">
+          <span>كلمة المرور</span>
+          <input id="login-password" name="password" type="password" placeholder="كلمة المرور" autocomplete="current-password" maxlength="128" dir="ltr" required>
+        </label>
+
+        <p class="checkout__error" id="login-error" role="alert" hidden></p>
+
+        <button class="checkout__submit" id="login-submit" type="submit">
+          <span class="checkout__submit-txt">تسجيل الدخول</span>
+          <span class="checkout__spinner" hidden></span>
+        </button>
+
+        <p class="auth-note">لو حسابك لسه مش متفعّل هنبعتلك كود تحقق على بريدك تلقائياً.</p>
+      </form>
+
+      <!-- تبويب الحساب الجديد -->
+      <form class="auth-form" id="account-form" novalidate>
+        <label class="co-field">
+          <span>الاسم الكامل</span>
+          <input id="acc-fullname" name="full_name" type="text" placeholder="محمد أحمد" autocomplete="name" maxlength="60" required>
+        </label>
+
+        <label class="co-field">
+          <span>اسم المستخدم</span>
+          <input id="acc-username" name="username" type="text" placeholder="trader_pulse" autocomplete="username" maxlength="24" spellcheck="false" dir="ltr" required>
+          <small class="co-field__hint">3 إلى 24 حرفاً — حروف أو أرقام أو _ . -</small>
+        </label>
+
+        <label class="co-field">
+          <span>البريد الإلكتروني</span>
+          <input id="acc-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" maxlength="120" spellcheck="false" dir="ltr" required>
+        </label>
+
+        <label class="co-field">
+          <span>رقم الهاتف (دولي)</span>
+          <input id="acc-phone" name="phone" type="tel" placeholder="100 123 4567" autocomplete="tel" maxlength="24" dir="ltr" required>
+          <small class="co-field__hint">اختار دولتك من العلم — الرقم بيتحول تلقائياً لصيغة دولية.</small>
+        </label>
+
+        <label class="co-field">
+          <span>كلمة المرور</span>
+          <span class="auth-pass">
+            <input id="acc-password" name="password" type="password" placeholder="8 أحرف على الأقل" autocomplete="new-password" minlength="8" maxlength="128" dir="ltr" required>
+            <button class="auth-pass__eye" id="acc-pass-eye" type="button" aria-label="إظهار كلمة المرور" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+            </button>
+          </span>
+          <small class="co-field__hint" id="acc-pass-hint">8 أحرف على الأقل</small>
+        </label>
+
+        <p class="checkout__error" id="account-error" role="alert" hidden></p>
+
+        <button class="checkout__submit" id="account-submit" type="submit">
+          <span class="checkout__submit-txt">إنشاء الحساب وإرسال الكود</span>
+          <span class="checkout__spinner" hidden></span>
+        </button>
+
+        <p class="auth-note">بياناتك تُحفظ على سيرفر المنصة فقط — لا يُطلب أي إيداع عند التسجيل.</p>
+      </form>
+
+      <!-- خطوة كود التحقق (OTP) -->
+      <div class="auth-form otp-panel" id="otp-panel" hidden>
+        <p class="otp-panel__lead">بعتنالك كود من 6 أرقام على <b id="otp-target" dir="ltr">—</b></p>
+        <form id="otp-form" novalidate>
+          <div class="otp-inputs" id="otp-inputs">
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code" aria-label="رقم 1" data-otp="0">
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="رقم 2" data-otp="1">
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="رقم 3" data-otp="2">
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="رقم 4" data-otp="3">
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="رقم 5" data-otp="4">
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="رقم 6" data-otp="5">
+          </div>
+          <p class="checkout__error" id="otp-error" role="alert" hidden></p>
+          <button class="checkout__submit" id="otp-submit" type="submit">
+            <span class="checkout__submit-txt">تأكيد الكود</span>
+            <span class="checkout__spinner" hidden></span>
+          </button>
+          <button class="wallet-action wallet-action--ghost otp-resend" id="otp-resend" type="button" disabled>إعادة إرسال الكود بعد 60 ث</button>
+          <p class="auth-note" id="otp-note">الكود صالح 10 دقايق — لو مبعتش، استنى العدّاد وبعت تاني.</p>
+        </form>
+      </div>
+
+      <div class="auth-success" id="account-success" hidden>
+        <span class="auth-success__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+        </span>
+        <h3 id="account-success-title">تم إنشاء الحساب بنجاح</h3>
+        <p>أهلاً <b id="account-success-name">—</b>، تجربتك المجانية جاهزة.</p>
+        <dl class="auth-success__rows">
+          <div><dt>اسم المستخدم</dt><dd id="account-success-user">—</dd></div>
+          <div><dt>البريد الإلكتروني</dt><dd id="account-success-email">—</dd></div>
+          <div><dt>طريقة الدخول</dt><dd id="account-success-provider">—</dd></div>
+          <div><dt>تاريخ التسجيل</dt><dd id="account-success-time">—</dd></div>
+        </dl>
+        <div class="auth-success__actions">
+          <button class="wallet-action" type="button" id="account-done">ادخل للمنصة</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- لوحة إدارة العملاء -->
+  <div class="modal auth-modal" id="admin-modal" hidden>
+    <div class="modal__backdrop" data-admin-close></div>
+    <div class="modal__panel modal__panel--admin" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+      <header class="modal__head">
+        <div class="modal__head-text">
+          <h2 id="admin-title">لوحة الإدارة</h2>
+          <small>العملاء الجدد المسجلون على المنصة</small>
+        </div>
+        <button class="icon-btn" type="button" id="admin-close" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="admin-panel" id="admin-panel" hidden>
+        <div class="admin-stats">
+          <article><span>إجمالي العملاء</span><b id="admin-stat-total">0</b></article>
+          <article><span>تسجيل اليوم</span><b id="admin-stat-today">0</b></article>
+          <article><span>آخر تسجيل</span><b id="admin-stat-last">—</b></article>
+        </div>
+
+        <div class="admin-cards">
+          <section class="admin-card admin-card--super">
+            <header class="admin-card__head">
+              <h3>الوضع الخاص</h3>
+              <span class="admin-badge is-on" id="owner-badge">مفعّل</span>
+            </header>
+            <p class="admin-card__desc">قفل التسجيل العام — المنصة لك وحدك أثناء الاختبار.</p>
+            <label class="admin-switch">
+              <input type="checkbox" id="owner-toggle" checked>
+              <span class="admin-switch__track" aria-hidden="true"><i></i></span>
+              <span class="admin-switch__label">قفل التسجيل العام</span>
+            </label>
+            <small class="admin-card__hint" id="owner-hint">التسجيل مقفول حالياً لكل الزوار.</small>
+          </section>
+
+          <section class="admin-card admin-card--super">
+            <header class="admin-card__head">
+              <h3>ربط Binance</h3>
+              <span class="admin-badge" id="bn-badge">غير مربوط</span>
+            </header>
+            <p class="admin-card__desc">ربط للقراءة فقط: جلب الرصيد الحقيقي وعرضه في محفظة المنصة.</p>
+
+            <form class="bn-form" id="bn-form" novalidate>
+              <label class="co-field">
+                <span>API Key</span>
+                <input id="bn-key" type="text" dir="ltr" autocomplete="off" spellcheck="false" maxlength="128" placeholder="Binance API Key">
+              </label>
+              <label class="co-field">
+                <span>API Secret</span>
+                <input id="bn-secret" type="password" dir="ltr" autocomplete="new-password" spellcheck="false" maxlength="128" placeholder="Binance API Secret">
+              </label>
+              <p class="checkout__error" id="bn-error" role="alert" hidden></p>
+              <button class="checkout__submit bn-submit" id="bn-save" type="submit">
+                <span class="checkout__submit-txt">ربط وحفظ</span>
+                <span class="checkout__spinner" hidden></span>
+              </button>
+            </form>
+
+            <div class="bn-linked" id="bn-linked" hidden>
+              <div class="bn-row"><span>المفتاح</span><b id="bn-key-mask" dir="ltr">—</b></div>
+              <div class="bn-row"><span>آخر مزامنة</span><b id="bn-last-sync">—</b></div>
+              <div class="bn-balance">
+                <span>رصيد USDT المتاح</span>
+                <b id="bn-usdt">—</b>
+              </div>
+              <ul class="bn-assets" id="bn-assets"></ul>
+              <p class="bn-assets-empty" id="bn-assets-empty" hidden>لا توجد أرصدة غير صفرية.</p>
+              <div class="bn-actions">
+                <button class="btn btn--ghost" id="bn-refresh" type="button">تحديث الرصيد</button>
+                <button class="btn btn--ghost" id="bn-sync-wallet" type="button">مزامنة المحفظة</button>
+                <button class="btn btn--ghost bn-danger" id="bn-remove" type="button">حذف المفاتيح</button>
+              </div>
+              <p class="bn-note">المفاتيح بتُخزَّن مشفّرة على السيرفر — صلاحية القراءة فقط كافية، ومتاحة أي صلاحيات سحب.</p>
+            </div>
+          </section>
+
+          <section class="admin-card admin-card--wide admin-card--super" id="admin-exec-card">
+            <header class="admin-card__head">
+              <h3>تنفيذ التداول الحقيقي (Binance Futures USDT-M)</h3>
+              <span class="admin-badge" id="exec-badge">متوقف</span>
+            </header>
+            <p class="admin-card__desc">أوامر السوق بتتبعت مباشرة لحساب Binance Futures بتاعك — فلوسك بتفضل على Binance، والمنصة واجهة تنفيذ بس (مفيش تحويل أو سحب من هنا، ده كله من Binance نفسه). التنفيذ محمي بمفتاح الأدمن وبحد أقصى لحجم الصفقة الواحدة، وجرّب Testnet الأول قبل ما تفعّل الحقيقي.</p>
+            <div class="bn-form">
+              <label class="co-field">
+                <span>وضع التنفيذ</span>
+                <select id="exec-mode">
+                  <option value="off">متوقف — تجريبي فقط</option>
+                  <option value="testnet">Testnet — شبكة تجريبية آمنة</option>
+                  <option value="live">حقيقي — حساب Binance Futures الحقيقي</option>
+                </select>
+              </label>
+              <label class="co-field">
+                <span>أقصى حجم للصفقة الواحدة (USDT)</span>
+                <input id="exec-max" type="number" min="5" max="100000" step="5" value="50" inputmode="decimal">
+              </label>
+              <div class="exec-testnet" id="exec-testnet" hidden>
+                <p class="admin-card__desc">مفاتيح Testnet (من testnet.binancefuture.com) — بتتخزّن مشفّرة زي المفاتيح الأساسية.</p>
+                <label class="co-field">
+                  <span>Testnet API Key</span>
+                  <input id="exec-tkey" type="text" dir="ltr" autocomplete="off" spellcheck="false" maxlength="128" placeholder="Testnet API Key">
+                </label>
+                <label class="co-field">
+                  <span>Testnet API Secret</span>
+                  <input id="exec-tsecret" type="password" dir="ltr" autocomplete="new-password" spellcheck="false" maxlength="128" placeholder="Testnet API Secret">
+                </label>
+              </div>
+              <p class="checkout__error" id="exec-error" role="alert" hidden></p>
+              <button class="checkout__submit bn-submit" id="exec-save" type="button">
+                <span class="checkout__submit-txt">حفظ إعداد التنفيذ</span>
+                <span class="checkout__spinner" hidden></span>
+              </button>
+              <div class="bn-linked" id="exec-linked" hidden>
+                <div class="bn-row"><span>الوضع</span><b id="exec-mode-val">—</b></div>
+                <div class="bn-row"><span>أقصى حجم للصفقة</span><b id="exec-max-val">—</b></div>
+                <div class="bn-balance"><span>رصيد USDT المتاح (Futures)</span><b id="exec-usdt">—</b></div>
+                <ul class="bn-assets" id="exec-positions"></ul>
+                <p class="bn-assets-empty" id="exec-positions-empty" hidden>مفيش مراكز مفتوحة حالياً.</p>
+                <p class="bn-note" id="exec-note"></p>
+              </div>
+            </div>
+          </section>
+
+          <section class="admin-card admin-card--wide admin-card--super" id="admin-demo-card">
+            <header class="admin-card__head">
+              <h3>المحفظة التجريبية</h3>
+              <span class="admin-badge" id="demo-badge">—</span>
+            </header>
+            <p class="admin-card__desc">حدّد رصيد المحفظة التجريبية (أموال وهمية) — بيتطبّق فوراً على المتصفح ده: في شاشة التداول وشارة الرصيد العلوية. مفيش أي علاقة بحساب Binance.</p>
+            <form class="bn-form" id="demo-form" novalidate>
+              <label class="co-field">
+                <span>رصيد المحفظة التجريبية (USDT)</span>
+                <input id="demo-balance" type="number" min="0" max="100000000" step="100" inputmode="decimal" placeholder="10,000">
+              </label>
+              <p class="checkout__error" id="demo-error" role="alert" hidden></p>
+              <div class="bn-actions">
+                <button class="checkout__submit bn-submit demo-apply" id="demo-apply" type="submit">
+                  <span class="checkout__submit-txt">تطبيق الرصيد</span>
+                  <span class="checkout__spinner" hidden></span>
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <div class="admin-subs">
+          <div class="admin-subs__head">
+            <h3>طلبات الاشتراك التجريبي</h3>
+            <small>مراجعة وموافقة — آخر تحديث <b id="admin-subs-time">—</b></small>
+          </div>
+          <div class="admin-sub-filters" id="admin-sub-filters">
+            <button type="button" class="is-active" data-sub-filter="">الكل <b id="sub-count-all">0</b></button>
+            <button type="button" data-sub-filter="pending">قيد المراجعة <b id="sub-count-pending">0</b></button>
+            <button type="button" data-sub-filter="approved">مقبول <b id="sub-count-approved">0</b></button>
+            <button type="button" data-sub-filter="rejected">مرفوض <b id="sub-count-rejected">0</b></button>
+          </div>
+          <div class="admin-subs-list" id="admin-subs-list"></div>
+          <p class="admin-empty" id="admin-subs-empty" hidden>لا توجد طلبات اشتراك بعد.</p>
+        </div>
+
+        <div class="admin-tools">
+          <label class="admin-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+            <input id="admin-search" type="search" placeholder="بحث بالاسم أو البريد…" autocomplete="off" maxlength="60">
+          </label>
+          <button class="btn btn--ghost" id="admin-refresh" type="button" title="تحديث القائمة">تحديث</button>
+          <button class="btn btn--ghost" id="admin-logout" type="button" title="إغلاق الجلسة">خروج</button>
+        </div>
+
+        <div class="admin-subs admin-leaders">
+          <div class="admin-subs__head">
+            <h3>لوحة الصدارة الأسبوعية (XP)</h3>
+            <small>الأسبوع <b id="leader-week">—</b> · الهدف <b id="leader-goal">1000</b> XP</small>
+          </div>
+          <div class="admin-subs-list" id="admin-leaders-list"></div>
+          <p class="admin-empty" id="admin-leaders-empty" hidden>لا يوجد نشاط نقاط بعد هذا الأسبوع.</p>
+        </div>
+
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th class="admin-table__idx">#</th>
+                <th>اسم المستخدم</th>
+                <th>البريد الإلكتروني</th>
+                <th>تاريخ التسجيل</th>
+                <th>الباقة</th>
+                <th>الانتهاء / التمديد</th>
+                <th>الحالة</th>
+                <th class="is-super-only">الرصيد (USDT)</th>
+                <th class="is-super-only">الدور</th>
+                <th class="is-super-only">كلمة مرور مؤقتة</th>
+                <th class="is-super-only">حذف</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-body"></tbody>
+          </table>
+          <p class="admin-empty" id="admin-empty" hidden>لا يوجد عملاء مطابقون بعد.</p>
+        </div>
+
+        <footer class="admin-foot">
+          <span id="admin-foot-count">عرض 0 من 0</span>
+          <small>آخر تحديث <b id="admin-foot-time">—</b></small>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة أصل -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <header class="modal__head">
+        <h2 id="modal-title">إضافة أصل للمتابعة</h2>
+        <button class="icon-btn" type="button" data-close aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <form id="add-form" novalidate>
+        <div class="choice" role="radiogroup" aria-label="نوع الأصل">
+          <label class="choice__item is-active">
+            <input type="radio" name="kind" value="stock" checked>
+            <span class="choice__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 6-8"/><path d="M14 7h5v5"/></svg>
+            </span>
+            <span>سهم</span>
+          </label>
+          <label class="choice__item">
+            <input type="radio" name="kind" value="commodity">
+            <span class="choice__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 4v10l-7 4-7-4V7z"/><path d="M12 3v18M5 7l14 10M19 7L5 17"/></svg>
+            </span>
+            <span>سلعة</span>
+          </label>
+          <label class="choice__item">
+            <input type="radio" name="kind" value="crypto">
+            <span class="choice__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M9.5 9.5h4a2 2 0 0 1 0 4h-4zM9.5 13.5h4.5a2 2 0 0 1 0 4H9.5zM11 7v2M11 17v2"/></svg>
+            </span>
+            <span>عملة رقمية</span>
+          </label>
+        </div>
+
+        <label class="field">
+          <span class="field__label" id="modal-hint">رمز السهم (مثال: NVDA)</span>
+          <input id="modal-input" type="text" dir="ltr" autocomplete="off" spellcheck="false" placeholder="AAPL">
+        </label>
+
+        <div class="chips" id="modal-chips"></div>
+        <p class="modal__error" id="modal-error" hidden></p>
+
+        <button class="btn btn--primary btn--block" type="submit" id="modal-submit">
+          <span class="btn__label">إضافة للمتابعة</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- جولة الترحيب لأول مرة بعد تأكيد البريد -->
+  <div class="modal tour-modal" id="tour-modal" hidden>
+    <div class="modal__backdrop"></div>
+    <div class="modal__panel modal__panel--tour" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+      <button class="icon-btn tour-close" type="button" id="tour-close" aria-label="تخطي الجولة">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <header class="tour-head">
+        <span class="tour-head__eyebrow">جولة سريعة · 3 خطوات</span>
+        <h2 id="tour-title">أهلاً بيك في BallourTrade</h2>
+        <p>دي أول خطواتك على المنصة التعليمية — كل حاجة على الحساب التجريبي برصيد افتراضي.</p>
+      </header>
+
+      <div class="tour-steps" id="tour-steps">
+        <section class="tour-step is-active" data-tour-step="0">
+          <div class="tour-visual tour-visual--markets" aria-hidden="true">
+            <span class="tour-market"><b>₿ BTC</b><i>97,240</i><em class="up">+2.1%</em></span>
+            <span class="tour-market"><b>🍎 AAPL</b><i>241.5</i><em class="up">+0.8%</em></span>
+            <span class="tour-market"><b>🥇 XAU</b><i>3,640</i><em class="up">+0.4%</em></span>
+          </div>
+          <h3><span>1</span> تابع الأسواق المباشرة</h3>
+          <p>أسهم وعملات رقمية ومعادن بتتحدث لحظة بلحظة، مع مؤشرات السوق وشريط أسعار متحرك في كل صفحة.</p>
+        </section>
+        <section class="tour-step" data-tour-step="1">
+          <div class="tour-visual tour-visual--learn" aria-hidden="true">
+            <span class="tour-chip">📚 دليل النماذج الفنية</span>
+            <span class="tour-chip tour-chip--gold">🎯 اختبر نفسك · +25 XP</span>
+            <span class="tour-chip">📈 تحليل عملي خطوة بخطوة</span>
+          </div>
+          <h3><span>2</span> اتعلّم النماذج واتدرّب عليها</h3>
+          <p>افتح أي نموذج فني، شوف تكوّنه بالشموع، واختبر قرارك (Buy / Sell / انتظار) واكسب نقاط XP وشارة إتمام.</p>
+        </section>
+        <section class="tour-step" data-tour-step="2">
+          <div class="tour-visual tour-visual--demo" aria-hidden="true">
+            <small>رصيد الحساب التجريبي</small>
+            <b>$10,000</b>
+            <span>تدريب آمن · بدون مخاطر حقيقية</span>
+          </div>
+          <h3><span>3</span> افتح أول صفقة تجريبية</h3>
+          <p>جرّب فكرتك على الشارت برصيد $10,000 افتراضي — نفّذ الصفقة، راقب النتيجة، واتعلم من قرارك.</p>
+        </section>
+      </div>
+
+      <div class="tour-dots" id="tour-dots" aria-hidden="true">
+        <span class="is-active"></span><span></span><span></span>
+      </div>
+
+      <div class="tour-actions">
+        <button type="button" class="tour-skip" id="tour-skip">تخطي</button>
+        <button type="button" class="tour-next" id="tour-next">التالي</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <!-- مساعد السوق (AI Agent) — يتصغّر لأيقونة ويتكبّر لنافذة أوسع -->
+  <style>
+    .pa {
+      --pa-bg: #0b0e11;
+      --pa-panel: #181a20;
+      --pa-line: rgba(255, 255, 255, .07);
+      --pa-text: #eaecef;
+      --pa-mute: #848e9c;
+      --pa-accent: #f0b90b;
+      --pa-accent2: #fcd535;
+      --pa-up: #0ecb81;
+      --pa-down: #f6465d;
+      /* شعار BallourTrade كصورة لأيقونة المساعد */
+      --pl-mark: url("/static/img/ballour-mark.png");
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      z-index: 900;
+      direction: rtl;
+      font-family: "Cairo", system-ui, sans-serif;
+      color: var(--pa-text);
+    }
+    .pa * { box-sizing: border-box; }
+
+    /* الأيقونة العائمة (وضع التصغير) */
+    .pa__fab {
+      width: 58px; height: 58px;
+      border: 1px solid rgba(240, 185, 11, .55);
+      border-radius: 50%;
+      display: grid; place-items: center;
+      cursor: pointer;
+      background-color: #070b14;
+      background-image: var(--pl-mark);
+      background-position: center;
+      background-size: 76%;
+      background-repeat: no-repeat;
+      box-shadow: 0 10px 30px rgba(240, 185, 11, .28), 0 0 0 1px rgba(255, 255, 255, .06) inset, 0 0 22px rgba(240, 185, 11, .16);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .pa__fab:hover {
+      transform: translateY(-2px) scale(1.04);
+      border-color: rgba(252, 213, 53, .85);
+      box-shadow: 0 14px 34px rgba(240, 185, 11, .36), 0 0 26px rgba(240, 185, 11, .22);
+    }
+    .pa__fab svg { width: 28px; height: 28px; }
+    .pa[data-open="true"] .pa__fab { display: none; }
+
+    /* النافذة */
+    .pa__panel {
+      display: none;
+      flex-direction: column;
+      width: 360px;
+      height: 480px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 40px);
+      max-height: calc(100dvh - 40px);
+      background: var(--pa-panel);
+      border: 1px solid var(--pa-line);
+      border-radius: 14px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+      overflow: hidden;
+      transition: width .22s ease, height .22s ease;
+    }
+    .pa[data-open="true"] .pa__panel { display: flex; animation: pa-pop .18s ease; }
+    .pa[data-size="large"] .pa__panel {
+      width: 640px;
+      height: 760px;
+    }
+    @keyframes pa-pop { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+
+    .pa__head {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--pa-line);
+      background: linear-gradient(180deg, rgba(255, 255, 255, .04), transparent);
+    }
+    .pa__avatar {
+      width: 34px; height: 34px; border-radius: 10px; flex: none;
+      display: grid; place-items: center; color: #0b0e11;
+      background: linear-gradient(135deg, var(--pa-accent), var(--pa-accent2));
+    }
+    .pa__avatar svg { width: 20px; height: 20px; }
+    .pa__title { flex: 1; min-width: 0; line-height: 1.25; }
+    .pa__title strong { display: block; font-size: 14px; font-weight: 800; }
+    .pa__title small { color: var(--pa-mute); font-size: 11px; }
+    .pa__title small.is-live { color: var(--pa-up); }
+    .pa__title small.is-off { color: var(--pa-accent); }
+    .pa__title .pa__quota { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 700; color: var(--pa-accent); }
+    .pa__title .pa__quota[hidden] { display: none; }
+    .pa__title .pa__quota.is-empty { color: #f6465d; }
+    .pa__title .pa__quota.is-unlimited { color: var(--pa-up); }
+    .pa__btn {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border: 1px solid var(--pa-line); border-radius: 9px;
+      background: rgba(255, 255, 255, .04); color: var(--pa-text);
+      cursor: pointer; transition: background .15s;
+    }
+    .pa__btn:hover { background: rgba(255, 255, 255, .1); }
+    .pa__btn svg { width: 16px; height: 16px; }
+
+    .pa__profile {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 14px; font-size: 12px; color: var(--pa-mute);
+      border-bottom: 1px solid var(--pa-line);
+    }
+    .pa__profile select {
+      font: inherit; font-size: 12px; color: var(--pa-text);
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid var(--pa-line); border-radius: 8px;
+      padding: 3px 8px; outline: none;
+    }
+    .pa__profile select option { background: #1e2329; }
+
+    .pa__log {
+      flex: 1; overflow-y: auto;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+      scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .2) transparent;
+    }
+    .pa__msg {
+      max-width: 88%;
+      padding: 9px 12px; border-radius: 14px;
+      font-size: 13.5px; line-height: 1.7;
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .pa__msg--bot {
+      align-self: flex-start; /* في RTL: جهة اليمين */
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid var(--pa-line);
+      border-top-right-radius: 4px;
+    }
+    .pa__msg--user {
+      align-self: flex-end;
+      color: #0b0e11; font-weight: 600;
+      background: linear-gradient(135deg, var(--pa-accent), var(--pa-accent2));
+      border-top-left-radius: 4px;
+    }
+    .pa__msg--error { color: #ff8a9a; border-color: rgba(246, 70, 93, .45); }
+    .pa__msg--typing { color: var(--pa-mute); font-style: italic; }
+
+    .pa__chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; }
+    .pa__chip {
+      font: inherit; font-size: 12px; color: var(--pa-text);
+      padding: 5px 10px; border-radius: 999px; cursor: pointer;
+      background: rgba(240, 185, 11, .08);
+      border: 1px solid rgba(240, 185, 11, .3);
+      transition: background .15s;
+    }
+    .pa__chip:hover { background: rgba(240, 185, 11, .16); }
+
+    /* إرفاق صورة شارت في شات المساعد */
+    .pa__attach {
+      display: flex; align-items: center; gap: 10px;
+      margin: 0 14px 8px; padding: 8px 10px;
+      border: 1px solid rgba(240, 185, 11, .32); border-radius: 12px;
+      background: rgba(240, 185, 11, .07);
+    }
+    .pa__attach[hidden] { display: none; }
+    .pa__attach-thumb { width: 52px; height: 52px; object-fit: cover; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .12); }
+    .pa__attach-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .pa__attach-meta b { font-size: 12px; color: var(--pa-text); }
+    .pa__attach-meta small { font-size: 10.5px; color: var(--pa-mute); }
+    .pa__attach-x {
+      width: 26px; height: 26px; flex: none; border-radius: 8px; cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .06);
+      color: var(--pa-mute); font: inherit; font-size: 12px;
+    }
+    .pa__attach-x:hover { color: #ff8a9a; border-color: rgba(246, 70, 93, .4); }
+    .pa__file {
+      flex: none; width: 38px; display: grid; place-items: center; cursor: pointer;
+      border: 1px solid var(--pa-line); border-radius: 12px;
+      background: rgba(255, 255, 255, .05); color: var(--pa-accent2);
+    }
+    .pa__file:hover { background: rgba(240, 185, 11, .12); border-color: rgba(240, 185, 11, .4); }
+    .pa__file svg { width: 17px; height: 17px; }
+    .pa__msg--userimg { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+    .pa__msg-img { width: 100%; max-width: 230px; display: block; border-radius: 10px; border: 1px solid rgba(11, 14, 17, .25); }
+
+    .pa__form {
+      display: flex; gap: 8px;
+      padding: 10px 14px 14px;
+      border-top: 1px solid var(--pa-line);
+    }
+    .pa__input {
+      flex: 1; min-width: 0;
+      font: inherit; font-size: 13px; color: var(--pa-text);
+      padding: 9px 12px; border-radius: 12px; outline: none;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid var(--pa-line);
+    }
+    .pa__input:focus { border-color: var(--pa-accent); }
+    .pa__send {
+      font: inherit; font-size: 13px; font-weight: 800;
+      padding: 0 16px; border: 0; border-radius: 12px; cursor: pointer;
+      color: #0b0e11;
+      background: linear-gradient(135deg, var(--pa-accent), var(--pa-accent2));
+    }
+    .pa__send:disabled { opacity: .5; cursor: wait; }
+
+    .pa__fab {
+      width: 64px; height: 64px;
+      background-color: #070b14; background-image: var(--pl-mark);
+      background-position: center; background-size: 82%; background-repeat: no-repeat;
+      border: 1px solid rgba(240, 185, 11, .45);
+      box-shadow: 0 10px 30px rgba(240, 185, 11, .26), 0 0 22px rgba(240, 185, 11, .14);
+    }
+    .pa__avatar {
+      width: 38px; height: 38px;
+      background-color: #070b14; background-image: var(--pl-mark);
+      background-position: center; background-size: 88%; background-repeat: no-repeat;
+      border: 1px solid rgba(240, 185, 11, .35);
+    }
+
+    /* بطاقة توصية قابلة للتنفيذ داخل الدردشة */
+    .pa__trade {
+      align-self: stretch;
+      max-width: 100%;
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid rgba(14, 203, 129, .35);
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(14, 203, 129, .10), #181a20);
+      font-size: 12px;
+    }
+    .pa__trade--sell {
+      border-color: rgba(246, 70, 93, .45);
+      background: linear-gradient(180deg, rgba(246, 70, 93, .10), #181a20);
+    }
+    .pa__trade-head { display: flex; align-items: center; gap: 8px; }
+    .pa__trade-badge {
+      font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+      color: #2ee6a0; background: rgba(14, 203, 129, .16);
+      border: 1px solid rgba(14, 203, 129, .35);
+    }
+    .pa__trade--sell .pa__trade-badge {
+      color: #ff8a9a;
+      background: rgba(246, 70, 93, .16);
+      border-color: rgba(246, 70, 93, .35);
+    }
+    .pa__trade-pair { flex: 1; min-width: 0; font-size: 13px; font-weight: 800; }
+    .pa__trade-score { font-size: 12px; font-weight: 800; color: var(--pa-accent2); font-variant-numeric: tabular-nums; }
+    .pa__trade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+    .pa__trade-grid div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .pa__trade-grid span { color: var(--pa-mute); font-size: 10.5px; }
+    .pa__trade-grid b { font-size: 12px; font-variant-numeric: tabular-nums; }
+    .pa__trade-grid b.up { color: var(--pa-up); }
+    .pa__trade-grid b.down { color: var(--pa-down); }
+    .pa__trade-why {
+      margin: 0; padding: 0 14px 0 0;
+      color: var(--pa-mute); font-size: 11px; line-height: 1.6;
+      display: flex; flex-direction: column; gap: 1px;
+    }
+    .pa__trade-why li { list-style: none; }
+    .pa__trade-why li::before { content: "• "; color: var(--pa-accent2); }
+    .pa__trade-exec {
+      font: inherit; font-size: 12.5px; font-weight: 800;
+      padding: 9px 12px; border: 0; border-radius: 10px; cursor: pointer;
+      color: #0b0e11; background: linear-gradient(135deg, #2ee6a0, #0ecb81);
+      transition: filter .15s ease;
+    }
+    .pa__trade-exec:hover { filter: brightness(1.08); }
+    .pa__trade-exec:disabled { cursor: default; opacity: .65; filter: saturate(.6); }
+    .pa__trade--sell .pa__trade-exec { color: #fff; background: linear-gradient(135deg, #f6465d, #d42f45); }
+    .pa__trade-status { color: var(--pa-mute); font-size: 10.5px; line-height: 1.5; }
+    .pa__trade-status.is-ok { color: var(--pa-up); }
+    .pa__trade-status.is-error { color: #ff8a9a; }
+    .pa__trade.is-done { border-color: rgba(14, 203, 129, .6); }
+
+    /* كارت الأمر اللي بيجهّزه مساعد BallourTrade — مبيتنفذش غير بتأكيد المستخدم */
+    .pa__proposal {
+      align-self: stretch;
+      max-width: 100%;
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid rgba(240, 185, 11, .4);
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(240, 185, 11, .08), #181a20);
+      font-size: 12px;
+    }
+    .pa__proposal--sell { border-color: rgba(246, 70, 93, .45); }
+    .pa__proposal.is-done { border-color: rgba(14, 203, 129, .6); }
+    .pa__proposal-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pa__proposal-badge {
+      font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+      color: #fcd535; background: rgba(240, 185, 11, .14);
+      border: 1px solid rgba(240, 185, 11, .4);
+    }
+    .pa__proposal-pair { flex: 1; min-width: 0; font-size: 13px; font-weight: 800; }
+    .pa__proposal-side {
+      font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+      color: #2ee6a0; background: rgba(14, 203, 129, .16); border: 1px solid rgba(14, 203, 129, .35);
+    }
+    .pa__proposal--sell .pa__proposal-side {
+      color: #ff8a9a; background: rgba(246, 70, 93, .16); border-color: rgba(246, 70, 93, .35);
+    }
+    .pa__proposal-mode {
+      font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+      color: #8ab4f8; background: rgba(80, 130, 245, .14); border: 1px solid rgba(80, 130, 245, .3);
+    }
+    .pa__proposal-mode.live { color: #ff8a9a; background: rgba(246, 70, 93, .16); border-color: rgba(246, 70, 93, .35); }
+    .pa__proposal-mode.off { color: #fcd535; background: rgba(240, 185, 11, .12); border-color: rgba(240, 185, 11, .32); }
+    .pa__proposal-warn { margin: 0; color: #fcd535; font-size: 10.5px; line-height: 1.5; }
+    .pa__proposal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pa__proposal-exec {
+      flex: 1 1 100%;
+      font: inherit; font-size: 12.5px; font-weight: 800;
+      padding: 9px 12px; border: 0; border-radius: 10px; cursor: pointer;
+      color: #0b0e11; background: linear-gradient(135deg, #0ecb81, #0e9f6e);
+      transition: filter .15s ease;
+    }
+    .pa__proposal-exec:hover { filter: brightness(1.06); }
+    .pa__proposal-exec:disabled { cursor: default; opacity: .55; filter: saturate(.5); }
+    .pa__proposal-confirm {
+      flex: 1 1 auto;
+      font: inherit; font-size: 12.5px; font-weight: 800;
+      padding: 9px 12px; border: 0; border-radius: 10px; cursor: pointer;
+      color: #0b0e11; background: linear-gradient(135deg, #fcd535, #f0b90b);
+      transition: filter .15s ease;
+    }
+    .pa__proposal-confirm:hover { filter: brightness(1.06); }
+    .pa__proposal-confirm:disabled { cursor: default; opacity: .55; filter: saturate(.5); }
+    .pa__proposal-cancel {
+      flex: 0 0 auto;
+      font: inherit; font-size: 12px; font-weight: 700;
+      padding: 9px 12px; border-radius: 10px; cursor: pointer;
+      color: var(--pa-mute); background: rgba(255, 255, 255, .06);
+      border: 1px solid rgba(255, 255, 255, .14);
+    }
+    .pa__proposal-cancel:hover { background: rgba(255, 255, 255, .1); }
+    .pa__proposal-cancel:disabled { opacity: .5; cursor: default; }
+    .pa__proposal-status { color: var(--pa-mute); font-size: 10.5px; line-height: 1.5; white-space: pre-line; }
+    .pa__proposal-status.is-ok { color: var(--pa-up); }
+    .pa__proposal-status.is-error { }
+    @media (max-width: 520px) {
+      .pa { left: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+      .pa__panel { max-height: calc(100dvh - 24px); }
+      .pa[data-size="large"] .pa__panel { width: calc(100vw - 24px); height: calc(100dvh - 24px); }
+    }
+  </style>
+
+  <div class="pa" id="pa" data-open="false" data-size="normal">
+    <button class="pa__fab" id="pa-fab" type="button" aria-label="فتح مساعد BallourTrade" title="مساعد BallourTrade">
+    </button>
+
+    <section class="pa__panel" id="pa-panel" role="dialog" aria-label="مساعد BallourTrade">
+      <header class="pa__head">
+        <span class="pa__avatar" aria-hidden="true"></span>
+        <div class="pa__title">
+          <strong>مساعد BallourTrade (BallourTrade AI)</strong>
+          <small id="pa-status">مساعد BallourTrade · جاري الاتصال…</small>
+          <small id="pa-quota" class="pa__quota" hidden></small>
+        </div>
+        <button class="pa__btn" id="pa-size" type="button" aria-label="تكبير / تصغير النافذة" title="تكبير / تصغير">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        </button>
+        <button class="pa__btn" id="pa-min" type="button" aria-label="تصغير لأيقونة" title="تصغير لأيقونة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg>
+        </button>
+      </header>
+
+      <div class="pa__profile">
+        <span>نوع المستثمر:</span>
+        <select id="pa-profile" aria-label="نوع المستثمر">
+          <option value="conservative">محافظ</option>
+          <option value="balanced" selected>متوازن</option>
+          <option value="aggressive">جريء</option>
+        </select>
+      </div>
+
+      <div class="pa__log" id="pa-log" aria-live="polite">
+        <div class="pa__msg pa__msg--bot">أهلاً! أنا «مساعد BallourTrade (BallourTrade AI)» — مساعد أسواق المال في BallourTrade. نطاقي أسهم وعملات رقمية وفوركس ومعادن وسلع ومؤشرات بس. بقرأ الأسعار والشموع اللحظية اللي جاية من المنصة وأديك إشارة واضحة: 🟢 شراء أو 🔴 ابتعاد/بيع مع أسباب فنية مختصرة. أي أمر صفقة بيعدي إجباري على بوابة مخاطر المساعد الذكي، ولو رفضته مش هيظهر — ومستحيل يتنفذ على Binance غير لما تضغط زرار التأكيد بنفسك (وهيطلب تسجيل دخول الأدمن).</div>
+      </div>
+
+      <div class="pa__chips">
+        <button class="pa__chip" type="button" data-q="أفضل صفقة الآن؟">أفضل صفقة الآن</button>
+        <button class="pa__chip" type="button" data-q="حلل لي BTC دلوقتي">BTC شراء ولا بيع؟</button>
+        <button class="pa__chip" type="button" data-q="جهّز صفقة شراء BTC بحجم 50 دولار برافعة 5 ووقف 2%">جهّز أمر BTC</button>
+        <button class="pa__chip" type="button" data-q="إيه أخطر الأصول دلوقتي؟">أخطر الأصول</button>
+        <button class="pa__chip" type="button" data-q="أحط فلوسي فين؟">أوزّع فلوسي إزاي؟</button>
+      </div>
+
+      <div class="pa__attach" id="pa-attach" hidden>
+        <img class="pa__attach-thumb" id="pa-attach-img" alt="معاينة الشارت المرفق">
+        <div class="pa__attach-meta">
+          <b id="pa-attach-label">شارت مرفق للمساعد</b>
+          <small id="pa-attach-size">—</small>
+        </div>
+        <button class="pa__attach-x" type="button" id="pa-attach-remove" aria-label="إزالة الصورة">✕</button>
+      </div>
+
+      <form class="pa__form" id="pa-form" autocomplete="off">
+        <button class="pa__file" type="button" id="pa-file" aria-label="إرفاق صورة شارت" title="إرفاق صورة شارت">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5l-7.8 7.8a4.5 4.5 0 0 1-6.4-6.4l8-8a3 3 0 0 1 4.2 4.2l-8 8a1.5 1.5 0 0 1-2.1-2.1l7.3-7.3"/></svg>
+        </button>
+        <input type="file" id="pa-file-input" accept="image/png,image/jpeg,image/webp" hidden>
+        <input class="pa__input" id="pa-input" type="text" placeholder="أسألني عن الأسواق: حلل أصل، ارفع شارت، أو الصق صورة بـ Ctrl+V…" maxlength="2000">
+        <button class="pa__send" id="pa-send" type="submit">إرسال</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- شاشة إقفال الفترة التجريبية (48 ساعة) بعد انتهائها بدون اشتراك نشط -->
+  <div class="trial-lock" id="trial-lock" hidden>
+    <div class="trial-lock__card" role="dialog" aria-modal="true" aria-labelledby="trial-lock-title">
+      <div class="trial-lock__badge" aria-hidden="true">⏳</div>
+      <h2 id="trial-lock-title">انتهت فترة التجربة المجانية</h2>
+      <p class="trial-lock__sub">
+        فترة التجربة المجانية <strong>48 ساعة</strong> انتهت يوم <b id="trial-lock-date">—</b>.
+        عشان تكمّل التداول وتستخدم مساعد BallourTrade، فعّل اشتراكك.
+      </p>
+      <ul class="trial-lock__list">
+        <li>الوصول للتداول والشارت والمحفظة مقفول مؤقتًا لحين تفعيل الاشتراك.</li>
+        <li>الحد المجاني للمساعد: 10 أسئلة خلال فترة التجربة.</li>
+        <li>حسابات Super Admin مستثناة من القفل وبتشتغل من غير باقة.</li>
+      </ul>
+      <div class="trial-lock__actions">
+        <button class="trial-lock__btn trial-lock__btn--primary" id="trial-lock-upgrade" type="button">ترقية الباقة / إرسال طلب اشتراك</button>
+        <button class="trial-lock__btn trial-lock__btn--ghost" id="trial-lock-logout" type="button">تسجيل الخروج</button>
+      </div>
+      <p class="trial-lock__note">بعد اعتماد اشتراكك من الإدارة هيتفكّ القفل تلقائيًا وترجع لكل الميزات.</p>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    var root = document.getElementById("pa");
+    if (!root) return;
+    var fab = document.getElementById("pa-fab");
+    var btnMin = document.getElementById("pa-min");
+    var btnSize = document.getElementById("pa-size");
+    var log = document.getElementById("pa-log");
+    var form = document.getElementById("pa-form");
+    var input = document.getElementById("pa-input");
+    var send = document.getElementById("pa-send");
+    var profile = document.getElementById("pa-profile");
+    var fileBtn = document.getElementById("pa-file");
+    var fileInput = document.getElementById("pa-file-input");
+    var attachBox = document.getElementById("pa-attach");
+    var attachImg = document.getElementById("pa-attach-img");
+    var attachSize = document.getElementById("pa-attach-size");
+    var attachLabel = document.getElementById("pa-attach-label");
+    var attachRemove = document.getElementById("pa-attach-remove");
+    var pendingImage = "";
+    var statusLine = document.getElementById("pa-status");
+    var quotaLine = document.getElementById("pa-quota");
+    var KEY = "pa-state";
+    var history = []; // سياق المحادثة اللي بيتبعت للمساعد
+    var busy = false;
+    var geminiReady = false;
+    var AI_PROFILE_KEYS = ["conservative", "balanced", "aggressive"];
+
+    function loadCopilotStatus() {
+      if (!statusLine) return;
+      fetch("/api/copilot/status", { cache: "no-store" })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (!data || data.ok !== true) throw new Error("bad");
+          geminiReady = data.gemini === true;
+          if (!geminiReady) {
+            statusLine.textContent = "المساعد الذكي مش متاح دلوقتي — بستخدم المحلل المحلي";
+            statusLine.className = "is-off";
+          }
+          var modeText = data.mode === "live" ? "تنفيذ حقيقي" : data.mode === "testnet" ? "تنفيذ Testnet" : "التنفيذ متوقف";
+          if (geminiReady) {
+            statusLine.textContent = "مساعد BallourTrade متصل · " + modeText;
+            statusLine.className = "is-live";
+          }
+          renderQuota(data.usage || null);
+        })
+        .catch(function () {
+          geminiReady = false;
+          statusLine.textContent = "مساعد BallourTrade · تعذّر الاتصال بالسيرفر";
+          statusLine.className = "is-off";
+        });
+    }
+
+    // عدّاد الأسئلة المجانية — الأرقام بتيجي من السيرفر فقط (مش تخمين من الواجهة)
+    function renderQuota(usage) {
+      if (!quotaLine) return;
+      if (!usage) { quotaLine.hidden = true; return; }
+      quotaLine.hidden = false;
+      quotaLine.classList.remove("is-empty", "is-unlimited");
+      if (usage.tier === "trial") {
+        if (usage.remaining > 0) {
+          quotaLine.textContent = "أسئلة التجربة المجانية: متبقي " + usage.remaining + " من " + usage.limit;
+        } else {
+          quotaLine.textContent = "خلصت الـ" + usage.limit + " أسئلة المجانية — فعّل اشتراكك لمتابعة الردود";
+          quotaLine.classList.add("is-empty");
+        }
+      } else if (usage.tier === "locked") {
+        quotaLine.textContent = "انتهت فترة التجربة — فعّل اشتراكك لمتابعة المساعد";
+        quotaLine.classList.add("is-empty");
+      } else {
+        quotaLine.textContent = "أسئلة المساعد: غير محدودة بالباقة";
+        quotaLine.classList.add("is-unlimited");
+      }
+    }
+
+    function fmtMoney(n) {
+      var v = Number(n || 0);
+      return isFinite(v) ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "—";
+    }
+    function fmtPrice(n) {
+      var v = Number(n || 0);
+      if (!isFinite(v) || v <= 0) return "—";
+      if (v >= 1000) return v.toLocaleString("en-US", { maximumFractionDigits: 2 });
+      if (v >= 1) return v.toLocaleString("en-US", { maximumFractionDigits: 4 });
+      return v.toPrecision(4).replace(/0+$/, "").replace(/\.$/, "");
+    }
+    function fmtQty(n) {
+      var v = Number(n || 0);
+      if (!isFinite(v) || v <= 0) return "—";
+      return v.toLocaleString("en-US", { maximumFractionDigits: v >= 100 ? 1 : v >= 1 ? 4 : 8 });
+    }
+
+    function load() {
+      try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; }
+    }
+    function save() {
+      try {
+        localStorage.setItem(KEY, JSON.stringify({
+          open: root.dataset.open === "true",
+          size: root.dataset.size,
+          profile: profile.value
+        }));
+      } catch (e) {}
+    }
+
+    function setOpen(open) {
+      root.dataset.open = open ? "true" : "false";
+      if (open) {
+        log.scrollTop = log.scrollHeight;
+        setTimeout(function () { input.focus(); }, 60);
+        loadCopilotStatus();
+      }
+      save();
+    }
+    function setSize(size) {
+      root.dataset.size = size;
+      save();
+      setTimeout(function () { log.scrollTop = log.scrollHeight; }, 250);
+    }
+
+    function add(text, cls) {
+      var el = document.createElement("div");
+      el.className = "pa__msg " + cls;
+      el.textContent = text;
+      log.appendChild(el);
+      log.scrollTop = log.scrollHeight;
+      return el;
+    }
+
+    function scrollLog() {
+      log.scrollTop = log.scrollHeight;
+    }
+
+    /* ---------------- إرفاق صورة شارت + ضغطها قبل الإرسال ---------------- */
+    function clearImage() {
+      pendingImage = "";
+      if (attachBox) attachBox.hidden = true;
+      if (attachImg) attachImg.removeAttribute("src");
+      if (attachSize) attachSize.textContent = "—";
+      if (fileInput) fileInput.value = "";
+      if (attachLabel) attachLabel.textContent = "شارت مرفق للمساعد";
+    }
+
+    // لصق الحافظة قد يُرجع File بدون type — نكتشف MIME من Magic bytes قبل الضغط
+    function ensureImageFile(file) {
+      return new Promise(function (resolve, reject) {
+        if (/^image\//i.test(file.type || "")) { resolve(file); return; }
+        var reader = new FileReader();
+        reader.onerror = function () { reject(new Error("مقدرتش أقرأ الصورة — جرّب تاني.")); };
+        reader.onload = function () {
+          var bytes = new Uint8Array(reader.result || []);
+          var mime = null;
+          if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) mime = "image/png";
+          else if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xD8) mime = "image/jpeg";
+          else if (bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) mime = "image/webp";
+          if (!mime) { reject(new Error("الملف ده مش صورة — ارفع PNG أو JPG.")); return; }
+          try { resolve(new File([file], file.name || "clipboard.png", { type: mime })); }
+          catch (e) { resolve(file); }
+        };
+        reader.readAsArrayBuffer(file.slice(0, 16));
+      });
+    }
+
+    // صورة واحدة في المرة: من زر الإرفاق أو من لصق الحافظة — نفس المعاينة ونفس الإرسال
+    function attachImageFile(file, source) {
+      ensureImageFile(file).then(function (normalized) {
+        compressChartImage(normalized).then(function (out) {
+        pendingImage = out.url;
+        if (attachImg) attachImg.src = out.url;
+        if (attachSize) attachSize.textContent = out.width + "×" + out.height + " · " + Math.max(1, Math.round(out.url.length / 1024)) + "KB";
+        if (attachLabel) attachLabel.textContent = source === "paste" ? "صورة ملصقة من الحافظة (Ctrl+V)" : "شارت مرفق للمساعد";
+        if (attachBox) attachBox.hidden = false;
+        scrollLog();
+        if (input) input.focus();
+      }).catch(function (err) {
+        if (fileInput) fileInput.value = "";
+        add((err && err.message) || "مقدرتش أقرأ الصورة — جرّب صورة تانية.", "pa__msg--bot pa__msg--error");
+      });
+      });
+    }
+
+    function clipboardImageFile(event) {
+      var data = event.clipboardData;
+      if (!data) return null;
+      var items = data.items || [];
+      for (var i = 0; i < items.length; i += 1) {
+        var item = items[i];
+        if (item && item.kind === "file" && /^image\//i.test(item.type || "")) {
+          try { return item.getAsFile(); } catch (e) { /* ignore */ }
+        }
+      }
+      var files = data.files || [];
+      for (var j = 0; j < files.length; j += 1) {
+        if (files[j] && /^image\//i.test(files[j].type || "")) return files[j];
+      }
+      return null;
+    }
+
+    function isEditableOutsideChat(target) {
+      if (!target || !target.closest) return false;
+      var field = target.closest("input, textarea, select, [contenteditable='true'], [contenteditable='']");
+      return !!field && !root.contains(field);
+    }
+
+    // Ctrl+V / لصق صورة: يستقبل الصورة فقط لما الشات مفتوح، ولا يخطف اللصق من حقول الصفحة الأخرى
+    function onChatPaste(event) {
+      if (root.dataset.open !== "true") return;
+      if (isEditableOutsideChat(event.target)) return;
+      var file = clipboardImageFile(event);
+      if (!file) return;
+      event.preventDefault();
+      if (busy) {
+        add("استنى رد المساعد الحالي الأول — وبعدها الصق الصورة.", "pa__msg--bot pa__msg--error");
+        return;
+      }
+      attachImageFile(file, "paste");
+    }
+    document.addEventListener("paste", onChatPaste);
+
+    function compressChartImage(file) {
+      return new Promise(function (resolve, reject) {
+        if (!/^image\//.test(file.type || "")) {
+          reject(new Error("الملف ده مش صورة — ارفع PNG أو JPG."));
+          return;
+        }
+        if (file.size > 8 * 1024 * 1024) {
+          reject(new Error("الصورة أكبر من 8 ميجا — جرّب صورة أصغر."));
+          return;
+        }
+        var reader = new FileReader();
+        reader.onerror = function () { reject(new Error("مقدرتش أقرأ الصورة — جرّب تاني.")); };
+        reader.onload = function () {
+          var img = new Image();
+          img.onerror = function () { reject(new Error("الصورة تالفة أو غير مدعومة.")); };
+          img.onload = function () {
+            var max = 1280;
+            var w = img.naturalWidth || img.width || 1;
+            var h = img.naturalHeight || img.height || 1;
+            var scale = Math.min(1, max / Math.max(w, h));
+            var cw = Math.max(1, Math.round(w * scale));
+            var ch = Math.max(1, Math.round(h * scale));
+            var canvas = document.createElement("canvas");
+            canvas.width = cw;
+            canvas.height = ch;
+            var ctx = canvas.getContext("2d");
+            if (!ctx) { reject(new Error("المتصفح مش قادر يعالج الصورة.")); return; }
+            ctx.fillStyle = "#0b0e11";
+            ctx.fillRect(0, 0, cw, ch);
+            ctx.drawImage(img, 0, 0, cw, ch);
+            resolve({ url: canvas.toDataURL("image/jpeg", 0.82), width: cw, height: ch });
+          };
+          img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function tradeCell(label, value, cls) {
+      var box = document.createElement("div");
+      var cap = document.createElement("span");
+      cap.textContent = label;
+      var val = document.createElement("b");
+      val.textContent = value;
+      if (cls) val.className = cls;
+      box.appendChild(cap);
+      box.appendChild(val);
+      return box;
+    }
+
+    function addTradeCard(plan) {
+      if (!plan) return;
+      var card = document.createElement("div");
+      card.className = "pa__trade pa__trade--" + (plan.side === "sell" ? "sell" : "buy");
+
+      var head = document.createElement("div");
+      head.className = "pa__trade-head";
+      var badge = document.createElement("span");
+      badge.className = "pa__trade-badge";
+      badge.textContent = plan.side === "sell" ? "بيع SHORT" : "شراء LONG";
+      var pair = document.createElement("span");
+      pair.className = "pa__trade-pair";
+      pair.textContent = plan.pretty.indexOf("/") >= 0 ? plan.pretty : plan.pretty + "/USDT";
+      var score = document.createElement("span");
+      score.className = "pa__trade-score";
+      score.textContent = plan.score + "/100";
+      head.appendChild(badge);
+      head.appendChild(pair);
+      head.appendChild(score);
+
+      var grid = document.createElement("div");
+      grid.className = "pa__trade-grid";
+      grid.appendChild(tradeCell("سعر الدخول", plan.entryText));
+      grid.appendChild(tradeCell("وقف الخسارة", plan.slText, "down"));
+      grid.appendChild(tradeCell("الهدف", plan.tpText, "up"));
+      grid.appendChild(tradeCell("المدة", plan.durationText));
+      grid.appendChild(tradeCell("الرافعة", plan.leverageText));
+      grid.appendChild(tradeCell("حجم مقترح", plan.sizeText));
+
+      var why = document.createElement("ul");
+      why.className = "pa__trade-why";
+      var reasons = plan.reasons && plan.reasons.length ? plan.reasons : ["إشارة فنية متوافقة من محرك التحليل"];
+      reasons.slice(0, 3).forEach(function (reason) {
+        var li = document.createElement("li");
+        li.textContent = reason;
+        why.appendChild(li);
+      });
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pa__trade-exec";
+      btn.textContent = "تنفيذ الصفقة الآن";
+      var status = document.createElement("small");
+      status.className = "pa__trade-status";
+      status.textContent = "هيتم الفتح بسعر السوق اللحظي مع وقف وهدف تلقائي — من محفظة الحساب التجريبية.";
+
+      btn.addEventListener("click", async function () {
+        btn.disabled = true;
+        btn.textContent = "جاري التنفيذ…";
+        status.className = "pa__trade-status";
+        status.textContent = "بأتحقق من بوابة مخاطر المساعد الذكي…";
+        var gate = window.PulseAIGate && window.PulseAIGate.check
+          ? await window.PulseAIGate.check({
+              symbol: plan.symbol,
+              side: plan.side,
+              notional: Number(plan.notional) || 0,
+              sl_pct: Number(plan.slPct) || 2,
+              tp_pct: Number(plan.tpPct) || 4,
+              source: "manual",
+            })
+          : null;
+        if (!gate || !gate.approved) {
+          btn.disabled = false;
+          btn.textContent = "تنفيذ الصفقة الآن";
+          status.className = "pa__trade-status is-error";
+          var rejected = (gate && gate.message) || "تم رفض الصفقة بواسطة المساعد الذكي لارتفاع المخاطر";
+          status.textContent = gate && gate.reason ? rejected + " — " + gate.reason : rejected;
+          return;
+        }
+        status.textContent = "بأتحقق من السعر والرصيد وأنفّذ الأمر…";
+        var result = null;
+        try {
+          result = window.PulseAIChat ? window.PulseAIChat.execute(plan) : null;
+        } catch (error) {
+          result = null;
+        }
+        if (!result || !result.ok) {
+          btn.disabled = false;
+          btn.textContent = "تنفيذ الصفقة الآن";
+          status.className = "pa__trade-status is-error";
+          status.textContent = result && result.message ? result.message : "تعذّر تنفيذ الصفقة — جرّب تاني.";
+          return;
+        }
+        card.classList.add("is-done");
+        btn.textContent = "تم التنفيذ ✓";
+        status.className = "pa__trade-status is-ok";
+        status.textContent = "تم فتح " + result.sideText + " " + plan.pretty + " عند " + result.priceText
+          + " · وقف " + result.slText + " · هدف " + result.tpText + " · " + result.durationText;
+        add("✅ اتنفذت التوصية على المحفظة: " + result.sideText + " " + plan.pretty
+          + " بحجم ≈ " + Number(result.notional).toLocaleString("en-US", { maximumFractionDigits: 2 })
+          + " USDT · وقف " + result.slText + " · هدف " + result.tpText
+          + " · هتتقفل تلقائيًا بعد " + result.durationText + " أو عند الوقف/الهدف.", "pa__msg--bot");
+      });
+
+      card.appendChild(head);
+      card.appendChild(grid);
+      card.appendChild(why);
+      card.appendChild(btn);
+      card.appendChild(status);
+      log.appendChild(card);
+      scrollLog();
+    }
+
+    function addProposalCard(prop) {
+      if (!prop || !prop.id) return;
+      var card = document.createElement("div");
+      card.className = "pa__proposal pa__proposal--" + (prop.side === "sell" ? "sell" : "buy");
+
+      var head = document.createElement("div");
+      head.className = "pa__proposal-head";
+      var badge = document.createElement("span");
+      badge.className = "pa__proposal-badge";
+      badge.textContent = "أمر جاهز — مش منفّذ";
+      var pair = document.createElement("span");
+      pair.className = "pa__proposal-pair";
+      pair.textContent = prop.pair || (prop.symbol + "/USDT");
+      var sideChip = document.createElement("span");
+      sideChip.className = "pa__proposal-side";
+      sideChip.textContent = prop.side === "sell" ? "بيع SHORT" : "شراء LONG";
+      var modeChip = document.createElement("span");
+      modeChip.className = "pa__proposal-mode " + (prop.mode === "live" ? "live" : prop.mode === "off" ? "off" : "");
+      var modeText = prop.mode === "live" ? "حقيقي LIVE" : prop.mode === "testnet" ? "Testnet" : "التنفيذ متوقف";
+      modeChip.textContent = modeText;
+      head.appendChild(badge);
+      head.appendChild(pair);
+      head.appendChild(sideChip);
+      head.appendChild(modeChip);
+
+      var grid = document.createElement("div");
+      grid.className = "pa__trade-grid";
+      grid.appendChild(tradeCell("الحجم الكلي", fmtMoney(prop.notional) + " USDT"));
+      grid.appendChild(tradeCell("الهامش ≈", fmtMoney(prop.margin) + " USDT"));
+      grid.appendChild(tradeCell("الرافعة", prop.leverage + "x"));
+      grid.appendChild(tradeCell("الكمية ≈", fmtQty(prop.qty) + " " + (prop.symbol || "")));
+      grid.appendChild(tradeCell("دخول تقديري", fmtPrice(prop.entry_price)));
+      grid.appendChild(tradeCell("وقف / هدف", prop.sl_pct + "% / " + prop.tp_pct + "%", "down"));
+      grid.appendChild(tradeCell("سعر الوقف ≈", fmtPrice(prop.sl_price), "down"));
+      grid.appendChild(tradeCell("سعر الهدف ≈", fmtPrice(prop.tp_price), "up"));
+
+      var why = document.createElement("ul");
+      why.className = "pa__trade-why";
+      var reasons = String(prop.rationale || "").split(/\n|؛|،/).map(function (part) { return part.trim(); }).filter(Boolean).slice(0, 3);
+      if (!reasons.length) reasons = ["إشارة فنية من بيانات السوق اللحظية"];
+      reasons.forEach(function (reason) {
+        var li = document.createElement("li");
+        li.textContent = reason;
+        why.appendChild(li);
+      });
+
+      var warnings = document.createElement("p");
+      warnings.className = "pa__proposal-warn";
+      if (prop.warnings && prop.warnings.length) warnings.textContent = "⚠️ " + prop.warnings.join(" · ");
+      else warnings.hidden = true;
+
+      var actions = document.createElement("div");
+      actions.className = "pa__proposal-actions";
+
+      var platformBtn = document.createElement("button");
+      platformBtn.type = "button";
+      platformBtn.className = "pa__proposal-exec";
+      platformBtn.textContent = "🚀 تنفيذ على المنصة (محفظة تجريبية)";
+
+      var confirmBtn = document.createElement("button");
+      confirmBtn.type = "button";
+      confirmBtn.className = "pa__proposal-confirm";
+      confirmBtn.textContent = "✅ تأكيد التنفيذ على Binance";
+
+      var cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className = "pa__proposal-cancel";
+      cancelBtn.textContent = "رفض الأمر";
+
+      var binanceReady = prop.mode !== "off" && !!prop.exec_ready;
+      actions.appendChild(platformBtn);
+      if (binanceReady) actions.appendChild(confirmBtn);
+      actions.appendChild(cancelBtn);
+
+      var status = document.createElement("small");
+      status.className = "pa__proposal-status";
+      var modeLabel = prop.mode === "live" ? "الحساب الحقيقي" : prop.mode === "testnet" ? "Testnet" : "—";
+      if (binanceReady) {
+        status.textContent = "الأمر مش هيتنفذ لوحده: اضغط «تنفيذ على المنصة» للمحفظة التجريبية، أو «تأكيد Binance» للتنفيذ على " + modeLabel + ".";
+      } else if (prop.mode === "off") {
+        status.textContent = "التنفيذ على Binance متوقف حاليًا — لكن تقدر تنفّذ الأمر على محفظة المنصة التجريبية بالزرار الأخضر.";
+      } else {
+        status.textContent = "مفاتيح Binance مش مربوطة — تنفيذ Binance مقفول، لكن محفظة المنصة التجريبية شغالة بالزرار الأخضر.";
+      }
+
+      var expired = false;
+      var timer = setTimeout(function () {
+        expired = true;
+        if (!card.classList.contains("is-done")) {
+          platformBtn.disabled = true;
+          if (binanceReady) confirmBtn.disabled = true;
+          status.className = "pa__proposal-status is-error";
+          status.textContent = "الأمر انتهت صلاحيته — اطلب أمر جديد من الكوبايلوت.";
+        }
+      }, Math.max(10, Number(prop.expires_in) || 180) * 1000);
+
+      platformBtn.addEventListener("click", function () {
+        if (expired) return;
+        if (!window.PulseTrade || typeof window.PulseTrade.executeAIPlan !== "function") {
+          status.className = "pa__proposal-status is-error";
+          status.textContent = "محرك المنصة لسه بيحمّل — استنى ثانية وجرّب تاني.";
+          return;
+        }
+        var ok = window.confirm(
+          "تنفيذ الصفقة داخل منصتك (محفظة تجريبية)\n"
+          + (prop.side === "sell" ? "بيع/شورت" : "شراء/لونج") + " " + (prop.pair || prop.symbol)
+          + "\nالحجم: " + fmtMoney(prop.notional) + " USDT · الرافعة: " + prop.leverage + "x"
+          + "\nوقف " + prop.sl_pct + "% / هدف " + prop.tp_pct + "%"
+          + "\n\nمش هيتبعت أي أمر لـ Binance — الصفقة هتتفتح على محفظتك التجريبية. متأكد؟"
+        );
+        if (!ok) return;
+        platformBtn.disabled = true;
+        cancelBtn.disabled = true;
+        if (binanceReady) confirmBtn.disabled = true;
+        platformBtn.textContent = "جاري التنفيذ…";
+        status.className = "pa__proposal-status";
+        status.textContent = "بأفتح الصفقة على محفظة المنصة…";
+        var res = null;
+        try {
+          res = window.PulseTrade.executeAIPlan({
+            id: prop.id,
+            key: prop.asset_key,
+            symbol: prop.symbol,
+            side: prop.side,
+            slPct: prop.sl_pct,
+            tpPct: prop.tp_pct,
+            notional: prop.notional,
+            leverage: prop.leverage,
+            duration: prop.kind === "stock" ? 300000 : 60000,
+            riskPct: 1
+          });
+        } catch (error) {
+          res = null;
+        }
+        if (!res || !res.ok) {
+          platformBtn.disabled = false;
+          cancelBtn.disabled = false;
+          if (binanceReady) confirmBtn.disabled = false;
+          platformBtn.textContent = "🚀 تنفيذ على المنصة (محفظة تجريبية)";
+          status.className = "pa__proposal-status is-error";
+          status.textContent = (res && res.message) || "محرك المنصة رفض الأمر — راجع الرصيد أو الكمية.";
+          return;
+        }
+        clearTimeout(timer);
+        card.classList.add("is-done");
+        var doneBadge = card.querySelector(".pa__proposal-badge");
+        if (doneBadge) doneBadge.textContent = "اتنفذ على المنصة";
+        platformBtn.textContent = "اتنفذت على المنصة ✓";
+        status.className = "pa__proposal-status is-ok";
+        status.textContent = "اتفتحت على محفظتك التجريبية — " + res.sideText + " " + res.symbol + " عند " + res.priceText
+          + " · حجم " + fmtMoney(res.notional) + " USDT · رافعة " + prop.leverage + "x"
+          + " · وقف " + res.slText + " · هدف " + res.tpText + " · هتتقفل تلقائيًا بعد " + res.durationText + ".";
+        add("✅ اتنفذت على المنصة: " + res.sideText + " " + res.symbol + " عند " + res.priceText
+          + " · حجم " + fmtMoney(res.notional) + " USDT · وقف " + res.slText + " · هدف " + res.tpText
+          + " · تقدر تتابعها من تبويب الأصول/المحفظة.", "pa__msg--bot");
+      });
+
+      confirmBtn.addEventListener("click", function () {
+        if (expired) return;
+        var ok = window.confirm(
+          "تأكيد تنفيذ صفقة " + (prop.side === "sell" ? "بيع/شورت" : "شراء/لونج") + " على " + (prop.pair || prop.symbol)
+          + "\nالحجم: " + fmtMoney(prop.notional) + " USDT · الرافعة: " + prop.leverage + "x"
+          + "\nالوجهة: " + modeLabel
+          + "\n\nدي صفقة حقيقية على Binance Futures — متأكد؟"
+        );
+        if (!ok) return;
+        confirmBtn.disabled = true;
+        cancelBtn.disabled = true;
+        confirmBtn.textContent = "جاري التنفيذ…";
+        status.className = "pa__proposal-status";
+        status.textContent = "بأرسل الأمر لـ Binance…";
+        fetch("/api/copilot/confirm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: prop.id, confirm: true })
+        }).then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            return { status: res.status, data: data };
+          });
+        }).then(function (result) {
+          var data = result.data || {};
+          if (result.status === 401) {
+            confirmBtn.disabled = false;
+            cancelBtn.disabled = false;
+            confirmBtn.textContent = "✅ تأكيد التنفيذ على Binance";
+            status.className = "pa__proposal-status is-error";
+            status.textContent = "سجّل دخول كأدمن من لوحة الإدارة عشان التنفيذ يشتغل.";
+            return;
+          }
+          if (!data.ok) {
+            confirmBtn.disabled = false;
+            cancelBtn.disabled = false;
+            confirmBtn.textContent = "✅ تأكيد التنفيذ على Binance";
+            status.className = "pa__proposal-status is-error";
+            status.textContent = data.error || "تعذّر تنفيذ الأمر — جرّب تاني.";
+            return;
+          }
+          clearTimeout(timer);
+          card.classList.add("is-done");
+          confirmBtn.textContent = "تم التنفيذ ✓";
+          platformBtn.disabled = true;
+          platformBtn.textContent = "—";
+          cancelBtn.disabled = true;
+          var details = "اتنفذ على " + (data.testnet ? "Testnet" : "Binance") + " — دخول " + fmtPrice(data.entry_price)
+            + " · حجم " + fmtMoney(data.notional) + " USDT · هامش " + fmtMoney(data.margin) + " USDT"
+            + " · أمر #" + (data.order_id != null ? data.order_id : "—")
+            + (data.sl ? " · وقف " + fmtPrice(data.sl) : "")
+            + (data.tp ? " · هدف " + fmtPrice(data.tp) : "");
+          if (data.warnings && data.warnings.length) details += "\n" + data.warnings.join(" · ");
+          status.className = "pa__proposal-status is-ok";
+          status.textContent = details;
+          add("✅ اتنفذت الصفقة بعد تأكيدك: " + (data.side === "sell" ? "بيع" : "شراء") + " " + (prop.pair || data.symbol)
+            + " بحجم " + fmtMoney(data.notional) + " USDT على " + (data.testnet ? "Testnet" : "الحساب الحقيقي") + ".", "pa__msg--bot");
+        }).catch(function () {
+          confirmBtn.disabled = false;
+          cancelBtn.disabled = false;
+          confirmBtn.textContent = "✅ تأكيد التنفيذ على Binance";
+          status.className = "pa__proposal-status is-error";
+          status.textContent = "مقدرتش أوصل للسيرفر — اتأكد إن الموقع شغّال وجرّب تاني.";
+        });
+      });
+
+      cancelBtn.addEventListener("click", function () {
+        clearTimeout(timer);
+        platformBtn.disabled = true;
+        platformBtn.textContent = "متلغي";
+        if (binanceReady) {
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = "متلغي";
+        }
+        cancelBtn.disabled = true;
+        status.className = "pa__proposal-status";
+        status.textContent = "أُلغي — مفيش أي حاجة اتنفذت، لا على المنصة ولا على Binance.";
+        add("تمام، ألغيت الأمر — مفيش أي صفقة اتنفذت.", "pa__msg--bot");
+      });
+
+      card.appendChild(head);
+      card.appendChild(grid);
+      card.appendChild(why);
+      card.appendChild(warnings);
+      card.appendChild(actions);
+      card.appendChild(status);
+      log.appendChild(card);
+      scrollLog();
+    }
+
+    async function askGemini(text, imageUrl, retryCount) {
+      retryCount = retryCount || 0;
+      try {
+        var headers = { "Content-Type": "application/json" };
+        var res = await fetch("/api/copilot/chat", {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify({ message: text, profile: profile.value, history: history.slice(0, -1).slice(-12), image: imageUrl || "" })
+        });
+        var data = await res.json().catch(function () { return {}; });
+        // الصور تحتاج المساعد الذكي — أعد المحاولة مرة واحدة عند ازدحام مؤقت (503/High demand) قبل إظهار رسالة الفشل
+        if (imageUrl && retryCount === 0 && (!res.ok || (data && data.gemini === false))) {
+          await new Promise(function (resolve) { setTimeout(resolve, 1800); });
+          return askGemini(text, imageUrl, 1);
+        }
+        if (!data || data.ok !== true) {
+          if (data && data.usage) renderQuota(data.usage);
+          if (data && data.gemini === false) return { handled: false, reason: "gemini-off" };
+          return { handled: true, reply: "⚠️ " + ((data && data.error) || "تعذّر الوصول للمساعد دلوقتي — جرّب تاني."), error: true };
+        }
+        return { handled: true, data: data };
+      } catch (e) {
+        if (imageUrl && retryCount === 0) {
+          await new Promise(function (resolve) { setTimeout(resolve, 1800); });
+          return askGemini(text, imageUrl, 1);
+        }
+        return { handled: false, reason: "network" };
+      }
+    }
+
+    async function ask(text, imageUrl) {
+      text = (text || "").trim();
+      var image = imageUrl || pendingImage || "";
+      if ((!text && !image) || busy) return;
+      input.value = "";
+      if (image) {
+        var bubble = add(text || "حلّل لي الشارت المرفق", "pa__msg--user pa__msg--userimg");
+        var thumb = document.createElement("img");
+        thumb.className = "pa__msg-img";
+        thumb.src = image;
+        thumb.alt = "الشارت المرفق";
+        bubble.appendChild(thumb);
+        history.push({ role: "user", content: (text || "حلّل الشارت المرفق") + " [صورة شارت مرفقة]" });
+        clearImage();
+      } else {
+        add(text, "pa__msg--user");
+        history.push({ role: "user", content: text });
+      }
+      if (history.length > 24) history = history.slice(-24);
+
+      busy = true;
+      send.disabled = true;
+      var typing = add(geminiReady ? "مساعد BallourTrade بيحلل بيانات السوق… ثواني" : "بحلل السوق… ثواني", "pa__msg--bot pa__msg--typing");
+
+      var gem = await askGemini(text, image, 0);
+      typing.remove();
+
+      if (gem.handled) {
+        if (gem.data) {
+          if (gem.data.profile && AI_PROFILE_KEYS.indexOf(gem.data.profile) >= 0 && profile.value !== gem.data.profile) {
+            profile.value = gem.data.profile;
+            save();
+          }
+          if (gem.data.reply) {
+            add(gem.data.reply, "pa__msg--bot");
+            history.push({ role: "assistant", content: gem.data.reply });
+          }
+          (gem.data.proposals || []).forEach(addProposalCard);
+          var rejections = gem.data.rejections || [];
+          var rejectLine = rejections.map(function (r) {
+            var base = (r && r.message) || "تم رفض الصفقة بواسطة مساعد BallourTrade لارتفاع المخاطر";
+            return r && r.reason ? base + " — " + r.reason : base;
+          }).join("\n");
+          if (rejectLine && (gem.data.reply || "").indexOf("تم رفض الصفقة بواسطة مساعد BallourTrade") < 0) {
+            add(rejectLine, "pa__msg--bot pa__msg--error");
+          }
+          if (!gem.data.reply && !(gem.data.proposals || []).length && !rejections.length) {
+            add("مفيش رد من المساعد دلوقتي — جرّب تاني.", "pa__msg--bot pa__msg--error");
+          }
+          renderQuota(gem.data.usage || null);
+        } else {
+          add(gem.reply, "pa__msg--bot pa__msg--error");
+        }
+        busy = false;
+        send.disabled = false;
+        input.focus();
+        return;
+      }
+
+      // الصور محتاجة المساعد الذكي — مفيش تحليل محلي للشارتات
+      if (image) {
+        add("تحليل صورة الشارت محتاج المساعد الذكي شغّال — جرّب تاني بعد شوية.", "pa__msg--bot pa__msg--error");
+        busy = false;
+        send.disabled = false;
+        input.focus();
+        return;
+      }
+
+      // مسار محلي احتياطي — لو المساعد مش متاح على السيرفر أو الشبكة قطعت
+      var local = null;
+      try {
+        local = window.PulseAIChat ? window.PulseAIChat.analyze(text, profile.value) : null;
+      } catch (error) {
+        local = null;
+      }
+
+      if (local && local.handled) {
+        add(local.reply, "pa__msg--bot");
+        history.push({ role: "assistant", content: local.reply || "" });
+        // التوصية المحلية كمان مش بتظهر غير بعد موافقة بوابة مخاطر المساعد الذكي
+        if (local.plan && window.PulseAIGate) {
+          window.PulseAIGate.check({
+            symbol: local.plan.symbol,
+            side: local.plan.side,
+            notional: Number(local.plan.notional) || 0,
+            sl_pct: Number(local.plan.slPct) || 2,
+            tp_pct: Number(local.plan.tpPct) || 4,
+            source: "manual",
+          }).then(function (gate) {
+            if (gate && gate.approved) {
+              addTradeCard(local.plan);
+              return;
+            }
+            var rejected = (gate && gate.message) || "تم رفض الصفقة بواسطة مساعد BallourTrade لارتفاع المخاطر";
+            add(gate && gate.reason ? rejected + " — " + gate.reason : rejected, "pa__msg--bot pa__msg--error");
+          });
+        }
+        busy = false;
+        send.disabled = false;
+        input.focus();
+        return;
+      }
+
+      var typing2 = add("بحلل سياق السوق… ثواني", "pa__msg--bot pa__msg--typing");
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, 120000);
+      try {
+        var res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text, profile: profile.value }),
+          signal: ctrl.signal
+        });
+        var data = await res.json().catch(function () { return {}; });
+        typing2.remove();
+        if (data && data.reply) {
+          add(data.reply, "pa__msg--bot");
+          history.push({ role: "assistant", content: data.reply });
+        } else if (local && local.reply) {
+          add(local.reply, "pa__msg--bot");
+        } else {
+          add("معرفتش أجيب رد دلوقتي، جرّب تاني.", "pa__msg--bot pa__msg--error");
+        }
+      } catch (err) {
+        typing2.remove();
+        if (local && local.reply) add(local.reply, "pa__msg--bot");
+        else add("مقدرتش أوصل للسيرفر. اتأكد إن الموقع شغّال وجرّب تاني.", "pa__msg--bot pa__msg--error");
+      } finally {
+        clearTimeout(timer);
+        busy = false;
+        send.disabled = false;
+        input.focus();
+      }
+    }
+
+    fab.addEventListener("click", function () { setOpen(true); });
+    btnMin.addEventListener("click", function () { setOpen(false); });
+    btnSize.addEventListener("click", function () {
+      setSize(root.dataset.size === "large" ? "normal" : "large");
+    });
+    profile.addEventListener("change", save);
+    form.addEventListener("submit", function (e) { e.preventDefault(); ask(input.value); });
+    if (fileBtn && fileInput) {
+      fileBtn.addEventListener("click", function () { fileInput.click(); });
+      fileInput.addEventListener("change", function () {
+        var file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        attachImageFile(file, "file");
+      });
+    }
+    if (attachRemove) attachRemove.addEventListener("click", function () { clearImage(); input.focus(); });
+    root.addEventListener("keydown", function (e) { if (e.key === "Escape") setOpen(false); });
+    root.querySelectorAll(".pa__chip").forEach(function (chip) {
+      chip.addEventListener("click", function () { ask(chip.getAttribute("data-q")); });
+    });
+
+    var saved = load();
+    if (saved.profile) profile.value = saved.profile;
+    if (saved.size === "large") root.dataset.size = "large";
+    if (saved.open) setOpen(true);
+    loadCopilotStatus();
+  })();
+  </script>
+
+  <script>window.__BOOT__ = {{ boot|tojson }};</script>
+  <script>window.__AUTH_PAGE__ = {{ (auth_page or '')|tojson }};</script>
+  <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@23.0.11/build/js/intlTelInput.min.js" defer></script>
+  <script src="/static/js/pattern-data.js" defer></script>
+  <script src="/static/js/app.js?v=traderid2" defer></script>
+  <script src="/static/js/trade.js?v=trader1" defer></script>
+</body>
+</html>

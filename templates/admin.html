@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B0E11">
+  <meta name="robots" content="noindex,nofollow">
+  <title>لوحة الإدارة — BallourTrade</title>
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="/static/css/admin.css?v=secure2">
+</head>
+<body class="adm-locked">
+  <!-- بوابة دخول الأدمن — الجلسة تنشأ من السيرفر بعد التحقق من كلمة المرور في .env -->
+  <div class="adm-gate" id="adm-gate">
+    <form class="adm-gate__card" id="adm-login-form" autocomplete="off">
+      <div class="adm-gate__brand">
+        <div class="adm-gate__logo"><img src="/static/img/ballour-mark.png" alt="BallourTrade"></div>
+        <div>
+          <div class="adm-gate__name">BallourTrade</div>
+          <div class="adm-gate__sub">دخول لوحة الإدارة</div>
+        </div>
+      </div>
+      <h1>تحقق من هوية الأدمن</h1>
+      <p class="adm-gate__hint">الدخول محمي بكلمة مرور الأدمن المُعرّفة على السيرفر (.env)، والجلسة بتُنشأ من السيرفر بكوكي آمن HttpOnly.</p>
+      <label class="adm-gate__field">
+        <span>اسم المستخدم أو البريد (اختياري)</span>
+        <input id="adm-login-user" type="text" dir="ltr" maxlength="120" autocomplete="username" placeholder="admin@example.com">
+      </label>
+      <label class="adm-gate__field">
+        <span>كلمة مرور الأدمن</span>
+        <input id="adm-login-password" type="password" dir="ltr" maxlength="128" autocomplete="current-password" required>
+      </label>
+      <p class="adm-gate__err" id="adm-login-error" role="alert" hidden></p>
+      <button class="adm-gate__btn" id="adm-login-btn" type="submit">دخول آمن</button>
+      <small class="adm-gate__note">الجلسة بتنتهي تلقائياً بعد مدة محددة، وتقدر تسجّل الخروج في أي وقت من داخل اللوحة.</small>
+      <a class="adm-gate__back" href="/">العودة للمنصة</a>
+    </form>
+  </div>
+
+  <div class="adm-shell">
+    <aside class="adm-sidebar">
+      <div class="adm-brand">
+        <div class="adm-brand__logo"><img src="/static/img/ballour-mark.png" alt="BallourTrade"></div>
+        <div>
+          <div class="adm-brand__name">BallourTrade</div>
+          <div class="adm-brand__sub">لوحة الإدارة</div>
+        </div>
+      </div>
+      <nav class="adm-nav">
+        <button class="adm-nav__btn is-active" data-section="dashboard"><span class="adm-nav__icon">📊</span>نظرة عامة</button>
+        <button class="adm-nav__btn" data-section="customers"><span class="adm-nav__icon">👥</span>العملاء والمشتركين</button>
+        <button class="adm-nav__btn" data-section="payments"><span class="adm-nav__icon">💳</span>المدفوعات والباقات</button>
+        <button class="adm-nav__btn" data-section="leaderboard"><span class="adm-nav__icon">🏆</span>المتصدرين</button>
+        <button class="adm-nav__btn" data-section="settings"><span class="adm-nav__icon">⚙️</span>الإعدادات والمعرّفات</button>
+      </nav>
+      <div class="adm-sidebar__foot">
+        <button class="adm-btn adm-btn--ghost" id="adm-refresh-all">تحديث البيانات</button>
+        <button class="adm-btn" id="adm-logout">خروج</button>
+      </div>
+    </aside>
+
+    <main class="adm-main">
+      <header class="adm-topbar">
+        <div>
+          <div class="adm-topbar__title" id="adm-section-title">نظرة عامة</div>
+          <div class="adm-topbar__sub" id="adm-section-sub">إحصائيات المنصة والمؤشرات الرئيسية</div>
+        </div>
+        <div class="adm-user">
+          <span id="adm-user-name">—</span>
+          <span id="adm-user-role">—</span>
+        </div>
+      </header>
+
+      <!-- Dashboard -->
+      <section class="adm-section is-active" id="section-dashboard">
+        <div class="adm-kpis">
+          <div class="adm-kpi"><div class="adm-kpi__label">إجمالي الإيرادات (USDT)</div><div class="adm-kpi__value" id="kpi-revenue">0</div><div class="adm-kpi__note">من المدفوعات المقبولة</div></div>
+          <div class="adm-kpi"><div class="adm-kpi__label">عدد المشتركين</div><div class="adm-kpi__value" id="kpi-subs">0</div><div class="adm-kpi__note">حسابات مسجلة</div></div>
+          <div class="adm-kpi"><div class="adm-kpi__label">الباقة الأعلى إيراداً</div><div class="adm-kpi__value" id="kpi-topplan">—</div><div class="adm-kpi__note" id="kpi-topplan-note">—</div></div>
+          <div class="adm-kpi"><div class="adm-kpi__label">أعلى متداول (رصيد/ربح)</div><div class="adm-kpi__value" id="kpi-toptrader">—</div><div class="adm-kpi__note" id="kpi-toptrader-note">—</div></div>
+        </div>
+        <div class="adm-card">
+          <div class="adm-card__head">
+            <div class="adm-card__title">الإيرادات حسب الباقة</div>
+            <div class="adm-card__sub">مبالغ USDT المقبولة</div>
+          </div>
+          <canvas class="adm-chart" id="adm-chart-revenue"></canvas>
+        </div>
+        <div class="adm-card">
+          <div class="adm-card__head">
+            <div class="adm-card__title">آخر المدفوعات</div>
+            <div class="adm-card__sub">5 most recent</div>
+          </div>
+          <div class="adm-table-wrap">
+            <table class="adm-table" id="adm-dash-payments"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Customers -->
+      <section class="adm-section" id="section-customers">
+        <div class="adm-card">
+          <div class="adm-card__head">
+            <div class="adm-card__title">العملاء والمشتركين</div>
+            <div class="adm-card__sub" id="adm-customers-count">0</div>
+          </div>
+          <div class="adm-toolbar">
+            <input class="adm-search" id="adm-customers-search" type="search" placeholder="بحث بالاسم أو البريد…">
+            <button class="adm-btn" id="adm-customers-refresh">تحديث</button>
+          </div>
+          <div class="adm-table-wrap">
+            <table class="adm-table" id="adm-customers-table"></table>
+          </div>
+          <div class="adm-empty" id="adm-customers-empty" hidden>لا توجد بيانات.</div>
+        </div>
+      </section>
+
+      <!-- Payments -->
+      <section class="adm-section" id="section-payments">
+        <div class="adm-card">
+          <div class="adm-card__head">
+            <div class="adm-card__title">إضافة دفعة / تفعيل باقة</div>
+            <div class="adm-card__sub">تُرسل تلقائياً إلى Google Sheet Webhook</div>
+          </div>
+          <form class="adm-form" id="adm-payment-form">
+            <div class="adm-field">
+              <label>معرف المستخدم (User ID)</label>
+              <input id="pay-userid" type="number" min="1" required>
+            </div>
+            <div class="adm-field">
+              <label>الباقة</label>
+              <select id="pay-plan">
+                <option value="weekly">Weekly — 200</option>
+                <option value="monthly">Monthly — 500</option>
+                <option value="yearly">Yearly — 2000</option>
+              </select>
+            </div>
+            <div class="adm-field">
+              <label>المبلغ (ج.م)</label>
+              <input id="pay-amount" type="number" min="0" step="0.01" value="0">
+            </div>
+            <div class="adm-field">
+              <label>طريقة الدفع</label>
+              <select id="pay-method">
+                <option value="manual">يدوي</option>
+                <option value="instapay">إنستاباي</option>
+                <option value="bank">تحويل بنكي</option>
+                <option value="wallet">محفظة إلكترونية</option>
+                <option value="paypal">PayPal</option>
+                <option value="crypto">Crypto</option>
+                <option value="card">Card</option>
+              </select>
+            </div>
+            <div class="adm-field">
+              <label>الحالة</label>
+              <select id="pay-status">
+                <option value="approved">مقبول (تفعيل)</option>
+                <option value="pending">قيد المراجعة</option>
+                <option value="rejected">مرفوض</option>
+              </select>
+            </div>
+            <div class="adm-field">
+              <label>مرجع (اختياري)</label>
+              <input id="pay-reference" type="text" maxlength="120">
+            </div>
+            <div class="adm-form__actions">
+              <button class="adm-btn adm-btn--gold" type="submit">حفظ وإرسال</button>
+              <button class="adm-btn adm-btn--ghost" type="reset">مسح</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="adm-card">
+          <div class="adm-card__head">
+            <div class="adm-card__title">المدفوعات / طلبات الاشتراك</div>
+            <div class="adm-toolbar" style="margin:0">
+              <select class="adm-filter" id="adm-pay-filter">
+                <option value="">الكل</option>
+                <option value="pending">قيد المراجعة</option>
+                <option value="approved">مقبول</option>
+                <option value="rejected">مرفوض</option>
+              </select>
+              <button class="adm-btn" id="adm-pay-refresh">تحديث</button>
+            </div>
+          </div>
+          <div class="adm-table-wrap">
+            <table class="adm-table" id="adm-pay-table"></table>
+          </div>
+          <div class="adm-empty" id="adm-pay-empty" hidden>لا توجد مدفوعات.</div>
+        </div>
+      </section>
+
+      <!-- Settings / Trader IDs -->
+      <section class="adm-section" id="section-settings">
+        <div class="adm-card">
+          <div class="adm-card__head">
+            <div class="adm-card__title">معرّفات السوبر أدمن</div>
+            <div class="adm-card__sub">النطاق المحجوز BT-1000 — BT-1099 · المستخدمون يبدأون من BT-1100</div>
+          </div>
+          <form class="adm-form" id="adm-trader-form">
+            <div class="adm-field">
+              <label for="adm-trader-1">السوبر أدمن الأول</label>
+              <input id="adm-trader-1" type="text" dir="ltr" maxlength="12" placeholder="BT-1000" autocomplete="off">
+              <small class="adm-field__hint" id="adm-trader-email-1">—</small>
+            </div>
+            <div class="adm-field">
+              <label for="adm-trader-2">السوبر أدمن الثاني</label>
+              <input id="adm-trader-2" type="text" dir="ltr" maxlength="12" placeholder="BT-1001" autocomplete="off">
+              <small class="adm-field__hint" id="adm-trader-email-2">غير مُعد — أضف SECOND_SUPER_ADMIN_EMAIL</small>
+            </div>
+            <div class="adm-form__actions">
+              <button class="adm-btn adm-btn--gold" type="submit">حفظ المعرّفات</button>
+              <button class="adm-btn adm-btn--ghost" type="button" id="adm-trader-refresh">تحديث</button>
+            </div>
+          </form>
+          <p class="adm-empty" id="adm-trader-msg" hidden></p>
+          <div class="adm-trader-next">
+            <span>المعرّف التالي للمستخدمين</span>
+            <b id="adm-trader-next" dir="ltr">BT-1100</b>
+          </div>
+        </div>
+
+        <div class="adm-card">
+          <div class="adm-card__head">
+            <div class="adm-card__title">نسخة Google Sheet الاحتياطية</div>
+            <div class="adm-card__sub">المستخدمون + الاشتراكات + المدفوعات — تُرسل كاملة إلى Apps Script</div>
+          </div>
+          <p class="adm-note">بعد أول مزامنة ناجحة بيتم تفعيل نسخة احتياطية تلقائية كل 15 دقيقة. على خطة Render المجانية استخدم زر المزامنة قبل أي إعادة نشر.</p>
+          <div class="adm-form__actions">
+            <button class="adm-btn adm-btn--gold" type="button" id="adm-sheet-sync">مزامنة الآن</button>
+          </div>
+          <p class="adm-empty" id="adm-sync-msg" hidden></p>
+        </div>
+      </section>
+
+      <!-- Leaderboard -->
+      <section class="adm-section" id="section-leaderboard">
+        <div class="adm-card">
+          <div class="adm-card__head">
+            <div class="adm-card__title">المتصدرين (XP — أسبوعي)</div>
+            <button class="adm-btn" id="adm-lb-refresh">تحديث</button>
+          </div>
+          <div class="adm-table-wrap">
+            <table class="adm-table" id="adm-lb-table"></table>
+          </div>
+          <div class="adm-empty" id="adm-lb-empty" hidden>لا توجد بيانات.</div>
+        </div>
+        <div class="adm-card">
+          <div class="adm-card__head">
+            <div class="adm-card__title">بيانات Google Sheet (إن توفرت)</div>
+            <div class="adm-card__sub">قراءة آمنة عبر السيرفر — بدون تعريض رابط Webhook للواجهة</div>
+          </div>
+          <div class="adm-table-wrap">
+            <table class="adm-table" id="adm-gs-table"></table>
+          </div>
+          <div class="adm-empty" id="adm-gs-empty">لم يتم تحميل بيانات Google Sheet.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="adm-toast" id="adm-toast"></div>
+  <script src="/static/js/admin.js?v=secure6"></script>
+</body>
+</html>

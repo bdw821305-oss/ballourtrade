@@ -1,0 +1,30 @@
+__pycache__/
+*.pyc
+*.pyo
+.deps/
+.cache/
+.pip-tmp/
+.tmp/
+logs/
+.venv/
+.env
+.env.local
+.env.*
+!.env.example
+
+# بيانات التشغيل المحلية — لا ترفعها إلى GitHub
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+data/*.json
+data/*.key
+!data/.gitkeep
+
+# مخرجات الاختبار واللقطات المؤقتة
+*.png
+!static/img/*.png
+!static/img/**/*.png
+.coverage
+htmlcov/
