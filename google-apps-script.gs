@@ -65,9 +65,9 @@ function backup_(body) {
     subs.map(function (s) {
       return [s.id, s.traderId, s.userId, s.plan, s.amount, s.status, s.method, s.reference, s.createdAt];
     }));
-  write_(SHEETS.payments, ['id', 'traderId', 'userId', 'plan', 'amount', 'status', 'method', 'reference', 'createdAt'],
+  write_(SHEETS.payments, ['txId', 'traderId', 'userId', 'plan', 'amount', 'status', 'method', 'reference', 'createdAt'],
     subs.map(function (s) {
-      return [s.id, s.traderId, s.userId, s.plan, s.amount, s.status, s.method, s.reference, s.createdAt];
+      return [s.txId || s.id, s.traderId, s.userId, s.plan, s.amount, s.status, s.method, s.reference, s.createdAt];
     }));
 }
 

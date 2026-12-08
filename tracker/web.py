@@ -438,8 +438,16 @@ def _trader_number(value: Any) -> int:
         return 0
 
 
-def _next_trader_id(conn: sqlite3.Connection) -> str:
-    """أول معرّف متاح من BT-1100 — بيتخطى المحجوز والمستخدم، بدون تكرار."""
+def _trader_sequence(conn: sqlite3.Connection) -> int:
+    row = conn.execute("SELECT value FROM settings WHERE key = 'trader_id_seq'").fetchone()
+    try:
+        return max(0, int(str(row["value"]))) if row else 0
+    except (TypeError, ValueError):
+        return 0
+
+
+def _next_trader_id(conn: sqlite3.Connection, reserve: bool = False) -> str:
+    """أول معرّف متاح من BT-1100 — بيتخطى المحجوز والمستخدم، بدون إعادة استخدام."""
     used = {
         _normalize_trader_id(row["trader_id"])
         for row in conn.execute("SELECT trader_id FROM users WHERE trader_id <> ''").fetchall()
@@ -450,9 +458,15 @@ def _next_trader_id(conn: sqlite3.Connection) -> str:
         for value in used
         if value.startswith(f"{TRADER_ID_PREFIX}-") and value.split("-", 1)[1].isdigit()
     ]
-    candidate = max([TRADER_ID_USER_START - 1, *numbers]) + 1
+    candidate = max([TRADER_ID_USER_START - 1, _trader_sequence(conn), *numbers]) + 1
     while f"{TRADER_ID_PREFIX}-{candidate}" in used:
         candidate += 1
+    if reserve:
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES ('trader_id_seq', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (str(candidate),),
+        )
     return f"{TRADER_ID_PREFIX}-{candidate}"
 
 
@@ -513,6 +527,21 @@ def _backfill_trader_ids(conn: sqlite3.Connection) -> None:
             continue
         trader_id = _next_trader_id(conn)
         conn.execute("UPDATE users SET trader_id = ? WHERE id = ?", (trader_id, row["id"]))
+    # نحافظ على آخر رقم حتى لو اتحذف أعلى مستخدم — مفيش إعادة استخدام لأي معرّف.
+    max_user_number = max(
+        [TRADER_ID_USER_START - 1]
+        + [
+            _trader_number(row["trader_id"])
+            for row in conn.execute("SELECT trader_id FROM users WHERE trader_id <> ''").fetchall()
+            if _trader_number(row["trader_id"]) >= TRADER_ID_USER_START
+        ]
+    )
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES ('trader_id_seq', ?) "
+        "ON CONFLICT(key) DO UPDATE SET value = CASE "
+        "WHEN CAST(value AS INTEGER) > CAST(excluded.value AS INTEGER) THEN value ELSE excluded.value END",
+        (str(max_user_number),),
+    )
 
 
 def _trader_ids_state() -> dict[str, Any]:
@@ -578,6 +607,7 @@ def _sheet_snapshot_data() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
             subscriptions.append(
                 {
                     "id": int(row["id"]),
+                    "txId": int(row["id"]),
                     "userId": int(row["user_id"]),
                     "traderId": str(user_row["trader_id"] or "") if user_row else "",
                     "plan": str(row["plan"] or ""),
@@ -2846,7 +2876,7 @@ def create_app(engine: MarketEngine) -> Flask:
             ).fetchone():
                 return fail("رقم الهاتف ده مستخدم في حساب تاني", status=409, code="phone_taken")
             with _DB_LOCK:
-                trader_id = _next_trader_id(conn)
+                trader_id = _next_trader_id(conn, reserve=True)
                 cur = conn.execute(
                     """
                     INSERT INTO users (
@@ -3924,7 +3954,7 @@ def create_app(engine: MarketEngine) -> Flask:
                         # حسابات جوجل بتتسجل بباسورد عشوائي مقفول (password_set=0) لحد ما يحدد واحد
                         password_hash = security.hash_password(secrets.token_urlsafe(32))
                         created_at = datetime.now().astimezone().isoformat(timespec="seconds")
-                        trader_id = _next_trader_id(conn)
+                        trader_id = _next_trader_id(conn, reserve=True)
                         cur = conn.execute(
                             """
                             INSERT INTO users (

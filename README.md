@@ -199,6 +199,9 @@ CoinGecko (أسماء/أيقونات) ─► كل 30 دقيقة
 | `GET /api/auth/status` | هل التسجيل العام مفتوح؟ (وضع المنصة الخاص). |
 | `GET /api/auth/google/config` | هل دخول Google مفعّل؟ + الـ `client_id` العام وحالة التسجيل. |
 | `POST /api/auth/google` | دخول/إنشاء حساب عبر Google: `{"credential": "<ID Token>"}` — بترجع بيانات المستخدم وحالة الاشتراك. |
+| `GET /api/admin/trader-ids` | معرّفات السوبر أدمن الحالية والمعرّف التالي للمستخدمين (سوبر أدمن فقط). |
+| `POST /api/admin/trader-ids` | تغيير معرّفي السوبر أدمن: `{"super_admin":"BT-1000","second_super_admin":"BT-1001"}`. |
+| `POST /api/admin/sync` | مزامنة كاملة للمستخدمين والاشتراكات/المدفوعات مع Google Sheet. |
 
 مثال على شكل أصل داخل الـ snapshot:
 
