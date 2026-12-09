@@ -9,4 +9,4 @@ COPY . .
 
 RUN if [ -f requirements.txt ]; then pip install --no-cache-dir -r requirements.txt; fi
 
-CMD ["sh", "-c", "exec python app.py --port ${PORT:-8080}"]
+CMD ["sh", "-c", "exec python app.py --host 0.0.0.0 --port ${PORT:-8080}"]
