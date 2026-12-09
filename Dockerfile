@@ -4,10 +4,9 @@ WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-ENV PORT=8080
 
 COPY . .
 
 RUN if [ -f requirements.txt ]; then pip install --no-cache-dir -r requirements.txt; fi
 
-CMD ["sh", "-c", "exec python app.py"]
+CMD ["sh", "-c", "PORT=${PORT:-8080}; exec python -c \"import os; p=int(os.environ.get('PORT', '8080')); os.execvp('gunicorn', ['gunicorn', '--bind', f'0.0.0.0:{p}', 'app:app'])\""]
