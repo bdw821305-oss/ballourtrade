@@ -10,4 +10,4 @@ COPY . .
 
 RUN if [ -f requirements.txt ]; then pip install --no-cache-dir -r requirements.txt; fi
 
-CMD ["sh", "-c", "python app.py"]
+CMD ["sh", "-c", "exec python app.py"]
