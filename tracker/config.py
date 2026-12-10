@@ -79,7 +79,7 @@ def load_project_env(force: bool = False) -> list[str]:
 load_project_env()
 
 def _data_dir() -> Path:
-    """Render: يمكن ربط قرص دائم وتعيين BALLOUR_DATA_DIR=/var/data."""
+    """مجلد البيانات — يمكن تغييره بـ BALLOUR_DATA_DIR (مسار مطلق أو نسبةً لجذر المشروع)."""
     configured = os.environ.get("BALLOUR_DATA_DIR", "").strip()
     path = Path(configured).expanduser() if configured else PROJECT_ROOT / "data"
     if not path.is_absolute():

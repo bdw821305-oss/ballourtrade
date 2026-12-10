@@ -42,6 +42,9 @@ CRYPTO_KINDS = {"crypto"}
 # وبكده المصادر البديلة والكاش بيمنعوا الوميض لو مصدر واحد وقع لحظياً.
 CRYPTO_STALE_GRACE = 45.0
 
+# تحذير واحد كل 10 دقايق لكل مصدر — اللوج يفضل نضيف بدل تكرار نفس السطر كل ثانية.
+WARN_REPEAT_SECONDS = 600.0
+
 
 def asset_key(kind: str, symbol: str) -> str:
     return f"{kind}:{symbol}"
@@ -149,6 +152,7 @@ class MarketEngine:
         self._stock_wake = threading.Event()
         self._crypto_wake = threading.Event()
         self._threads: list[threading.Thread] = []
+        self._warn_ts: dict[str, float] = {}
 
         if watchlist is not None:
             items, needs_save = list(watchlist), False
@@ -202,6 +206,15 @@ class MarketEngine:
         for thread in self._threads:
             if thread.is_alive():
                 thread.join(timeout=3)
+
+    def _warn(self, key: str, message: str) -> None:
+        """تحذير واحد كل 10 دقايق لكل مصدر — اللوج يفضل نضيف بدون تكرار."""
+        now = time.monotonic()
+        if now - self._warn_ts.get(key, 0.0) < WARN_REPEAT_SECONDS:
+            log.debug("%s", message)
+            return
+        self._warn_ts[key] = now
+        log.warning("%s", message)
 
     def _stock_loop(self) -> None:
         while not self._stop.is_set():
@@ -269,7 +282,7 @@ class MarketEngine:
                     results[asset_key(entry["kind"], entry["symbol"])] = quote
         except Exception as exc:
             error = str(exc)
-            log.warning("تعذّر تحديث الأسهم/السلع: %s", exc)
+            self._warn("yahoo", f"تعذّر تحديث الأسهم/السلع: {exc}")
         scope = {asset_key(entry["kind"], entry["symbol"]) for entry in entries}
         self._commit(results, kinds=set(YAHOO_KINDS), scope=scope, error=error)
 
@@ -287,7 +300,7 @@ class MarketEngine:
                 results[asset_key("crypto", coin_id)] = quote
         except Exception as exc:
             error = str(exc)
-            log.warning("تعذّر تحديث العملات: %s", exc)
+            self._warn("crypto", f"تعذّر تحديث العملات: {exc}")
         scope = {asset_key("crypto", entry["symbol"]) for entry in entries}
         self._commit(results, kinds=set(CRYPTO_KINDS), scope=scope, error=error)
 
@@ -310,7 +323,7 @@ class MarketEngine:
                 results[asset_key(quote.kind, symbol)] = quote
         except Exception as exc:
             error = str(exc)
-            log.warning("تعذّر تحديث أسهم Binance: %s", exc)
+            self._warn("binance", f"تعذّر تحديث أسهم Binance: {exc}")
         scope = {asset_key(entry["kind"], entry["symbol"]) for entry in entries}
         self._commit(results, kinds={"stockx"}, scope=scope, error=error)
 

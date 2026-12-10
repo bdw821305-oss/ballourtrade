@@ -1,6 +1,9 @@
-"""نقطة تشغيل الإنتاج — Render / Gunicorn.
+"""نقطة تشغيل الإنتاج (WSGI) — PythonAnywhere أو أي خادم WSGI.
 
-    gunicorn wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+PythonAnywhere بيستورد `application` من هنا عن طريق ملف الـ WSGI
+(شوف القالب `pythonanywhere_wsgi.py`). محلياً ممكن تشغّله بـ Gunicorn:
+
+    gunicorn wsgi:application --bind 127.0.0.1:8000 --workers 1 --threads 4 --timeout 120
 
 عامل واحد (workers=1) مهم لأن MarketEngine وSQLite والـ WebSocket بيعتمدوا على
 عمليات داخل نفس العملية. الخيوط (threads) تكفي لطلبات الويب.

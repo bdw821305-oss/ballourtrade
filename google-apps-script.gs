@@ -2,7 +2,7 @@
  * BallourTrade — Google Apps Script Webhook
  *
  * انشر هذا الملف كـ Web app (Execute as: Me, Who has access: Anyone).
- * ضع رابط /exec في GOOGLE_SHEET_WEBHOOK_URL على Render.
+ * ضع رابط /exec في GOOGLE_SHEET_WEBHOOK_URL داخل .env على السيرفر.
  *
  * يستقبل:
  *   backup       → يعيد كتابة Users / Subscriptions / Payments بالكامل

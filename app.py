@@ -114,7 +114,7 @@ def banner(host: str, port: int, interval: float, crypto_interval: float, assets
 
 
 def env_port(default: int = 5000) -> int:
-    """Render/Heroku وغيرهم بيحدّدوا PORT — بنقراه تلقائياً."""
+    """منصات الاستضافة بتحدّد PORT في البيئة — بنقراه تلقائياً."""
     try:
         port = int(str(os.environ.get("PORT", "")).strip())
     except (TypeError, ValueError):
@@ -123,7 +123,7 @@ def env_port(default: int = 5000) -> int:
 
 
 def env_host() -> str:
-    """على Render لازم 0.0.0.0 — محلياً 127.0.0.1 (PORT=0 مش يعتبر نشر)."""
+    """لو PORT متعرّف من الاستضافة نستمع على 0.0.0.0 — محلياً 127.0.0.1 (PORT=0 مش يعتبر نشر)."""
     explicit = str(os.environ.get("HOST", "")).strip()
     if explicit:
         return explicit

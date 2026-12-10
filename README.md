@@ -68,23 +68,37 @@ python app.py --port 8080 --interval 5 --open
 
 ---
 
-## 🚀 النشر على Render
+## 🚀 النشر على PythonAnywhere
 
-المشروع جاهز للنشر كـ **Python Web Service** (وليس static site).
+التطبيق Flask عادي بيشتغل على **PythonAnywhere** كـ *Manual configuration* — من غير
+PORT ولا Gunicorn، لأن PythonAnywhere بيخدم التطبيق عبر WSGI بنفسه.
 
-1. ارفع المشروع إلى GitHub (ملف `.env` مستبعد بواسطة `.gitignore`).
-2. في Render: **New → Web Service → Connect repository**.
-3. الإعدادات:
-   - **Build Command:** `pip install --upgrade pip && pip install -r requirements.txt`
-   - **Start Command:**
-     ```bash
-     gunicorn wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120 --worker-class gthread
-     ```
-   - **Health Check Path:** `/api/health`
-4. أضف متغيرات البيئة من `.env.example` في تبويب **Environment**. لا تضع أي مفتاح في المستودع.
-5. `PORT` بيتقرأ تلقائياً من Render، و`HOST` الافتراضي على Render هو `0.0.0.0`.
+1. ارفع الكود (Git أو **Files → Upload**). ملف `.env` مستبعد بواسطة `.gitignore`.
+2. من **Consoles → Bash** ثبّت المكتبات في بيئة افتراضية:
+   ```bash
+   mkvirtualenv --python=/usr/bin/python3.12 ballourtrade
+   cd ~/ballourtrade && pip install -r requirements.txt
+   ```
+3. اعمل `.env` على السيرفر (انسخ من `.env.example`) وضع فيه `ADMIN_USERNAME` و`ADMIN_PASSWORD`
+   و`GOOGLE_CLIENT_ID` و`GOOGLE_SHEET_WEBHOOK_URL` و`SECOND_SUPER_ADMIN_EMAIL` وغيرها.
+   المتغيرات بتُقرأ من البيئة أو من `.env` في جذر المشروع — بدون أي إعداد خاص بمنصة معيّنة.
+4. **Web → Add a new web app → Manual configuration → Python 3.12**.
+5. في تبويب **Web → Code**:
+   - **Source code:** `/home/USERNAME/ballourtrade`
+   - **Working directory:** `/home/USERNAME/ballourtrade`
+   - **Virtualenv:** `/home/USERNAME/.virtualenvs/ballourtrade`
+6. في **WSGI configuration file** امسح المحتوى الافتراضي والصق محتوى `pythonanywhere_wsgi.py`
+   من المشروع، وعدّل `PROJECT_DIR` لمسار المشروع (أو عيّن `BALLOUR_PROJECT_DIR`).
+7. في **Static files** أضف:
+   ```
+   URL: /static/     Directory: /home/USERNAME/ballourtrade/static
+   ```
+8. اضغط **Reload** وافتح رابط الموقع. فحص الصحة: `/api/health`.
 
-> **مهم للبيانات:** خطة Render المجانية بتمسح الملفات عند إعادة النشر. على خطة مدفوعة اربط **Persistent Disk** وعيّن `BALLOUR_DATA_DIR` لمساره (مثل `/var/data`). على الخطة المجانية استخدم زر **«مزامنة الآن»** في إعدادات الإدارة قبل إعادة النشر؛ النسخة الكاملة (المستخدمون + الاشتراكات + المدفوعات) بتتكتب في Google Sheet. بعد أول مزامنة ناجحة بيشتغل تحديث تلقائي كل 15 دقيقة.
+> **البيانات:** على PythonAnywhere الملفات بتفضل موجودة، فـ `data/pulselive.db` بيعيش بين
+> عمليات النشر. لو عايز تحفظها في مكان تاني عيّن `BALLOUR_DATA_DIR`. زر **«مزامنة الآن»**
+> في إعدادات الإدارة بيكتب نسخة كاملة (المستخدمون + الاشتراكات + المدفوعات) في Google Sheet،
+> وبعد أول مزامنة ناجحة بيشتغل تحديث تلقائي كل 15 دقيقة.
 
 ### معرّفات المتداولين
 
@@ -122,8 +136,8 @@ price-tracker/
 │   ├── js/admin.js         # لوحة الإدارة
 │   └── img/                # شعارات وأيقونات BallourTrade
 ├── requirements.txt
-├── wsgi.py                 # نقطة تشغيل Gunicorn على Render
-├── render.yaml / Procfile  # إعداد النشر
+├── wsgi.py                 # نقطة تشغيل WSGI (PythonAnywhere / Gunicorn محلياً)
+├── pythonanywhere_wsgi.py  # قالب ملف WSGI جاهز لـ PythonAnywhere
 ├── .env.example            # كل متغيرات البيئة المطلوبة
 ├── google-apps-script.gs   # Webhook الشيت: backup / payment / leaderboard / event
 ├── run.bat / run.ps1
@@ -170,7 +184,7 @@ CoinGecko (أسماء/أيقونات) ─► كل 30 دقيقة
 | `ADMIN_SESSION_HOURS` | مدة جلسة الإدارة بالساعات (من 1 إلى 72، الافتراضي 12). |
 | `SECOND_SUPER_ADMIN_EMAIL` | البريد الاختياري للسوبر أدمن الثاني — لتفعيل المعرّف `BT-1001`. |
 | `SUPER_ADMIN_TRADER_ID` / `SECOND_SUPER_ADMIN_TRADER_ID` | معرّفا السوبر أدمن داخل النطاق المحجوز (الافتراضي `BT-1000` / `BT-1001`). |
-| `BALLOUR_DATA_DIR` | مسار البيانات على Render عند استخدام Persistent Disk (اختياري). |
+| `BALLOUR_DATA_DIR` | مجلد بيانات بديل خارج جذر المشروع (اختياري — الافتراضي `data/`). |
 | `PAYMENT_ACCOUNT_NAME` | اسم المستفيد الافتراضي لوسائل الدفع اليدوية. |
 | `PAYMENT_INSTAPAY_HANDLE` / `PAYMENT_INSTAPAY_NAME` | رقم واسم مستلم إنستاباي اللذان يظهران في شاشة الدفع. |
 | `PAYMENT_BANK_NAME` / `PAYMENT_BANK_ACCOUNT_NAME` / `PAYMENT_BANK_ACCOUNT` / `PAYMENT_BANK_IBAN` | بيانات التحويل البنكي — بدون رقم حساب أو IBAN تبقى وسيلة التحويل البنكي مقفولة. |

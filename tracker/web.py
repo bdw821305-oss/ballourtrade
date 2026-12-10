@@ -386,9 +386,10 @@ def _admin_trader_id(value: Any) -> str:
 def _super_admin_email_order() -> list[str]:
     """ترتيب ثابت: السوبر الأدمن الأول ثم الثاني (لو SECOND_SUPER_ADMIN_EMAIL متعين)."""
     emails: list[str] = [str(SUPER_ADMIN_EMAIL or "").strip().lower()]
-    second = str(SECOND_SUPER_ADMIN_EMAIL or "").strip().lower()
-    if second and "@" in second and second not in emails:
-        emails.append(second)
+    for extra in (SECOND_SUPER_ADMIN_EMAIL, ADMIN_EMAIL):
+        extra = str(extra or "").strip().lower()
+        if extra and "@" in extra and extra not in emails:
+            emails.append(extra)
     return [email for email in emails if email]
 
 
@@ -650,6 +651,95 @@ def _start_sheet_backup_worker() -> None:
             time.sleep(900)
 
     threading.Thread(target=_loop, name="sheet-backup", daemon=True).start()
+
+
+def _sync_env_admin_account(conn: sqlite3.Connection) -> None:
+    """يضمن حساب الأدمن المضبوط في .env: موجود + مفعّل + متحقّق + كلمة المرور الحالية.
+
+    الهدف: دخول مباشر بالبريد الإلكتروني أو اسم المستخدم وكلمة المرور بدون كود تحقق (OTP).
+    """
+    email = str(os.environ.get("ADMIN_EMAIL", "")).strip().lower()
+    username = str(os.environ.get("ADMIN_USERNAME", "")).strip()
+    password = str(os.environ.get("ADMIN_PASSWORD", "")).strip()
+    env_hash = str(os.environ.get("ADMIN_PASSWORD_HASH", "")).strip()
+    if not (email or username):
+        return
+    now = time.time()
+    row: sqlite3.Row | None = None
+    if email and "@" in email:
+        row = conn.execute("SELECT * FROM users WHERE lower(email) = ?", (email,)).fetchone()
+    if row is None and username:
+        row = conn.execute(
+            "SELECT * FROM users WHERE username = ? COLLATE NOCASE", (username,)
+        ).fetchone()
+    if row is None:
+        if not (email and "@" in email):
+            log.warning("حساب الأدمن: لازم ADMIN_EMAIL صالح في .env عشان الحساب يتعمل تلقائياً")
+            return
+        base = re.sub(r"[^A-Za-z0-9_.\-]", "", username or email.split("@", 1)[0])[:20] or "admin"
+        candidate = base
+        suffix = 1
+        while conn.execute("SELECT 1 FROM users WHERE username = ?", (candidate,)).fetchone():
+            suffix += 1
+            candidate = f"{base}{suffix}"
+        seed = password or secrets.token_urlsafe(24)
+        conn.execute(
+            """
+            INSERT INTO users (
+                username, email, password_hash, password_salt, created_at, created_ts,
+                signup_ip, full_name, email_verified, email_verified_ts, status, role,
+                active, trial_used, password_set, auth_provider, phone, profile_complete
+            ) VALUES (?, ?, ?, '', ?, ?, '', 'Admin', 1, ?, 'active', 'super_admin', 1,
+                      1, ?, 'password', '', 1)
+            """,
+            (
+                candidate,
+                email,
+                security.hash_password(seed),
+                datetime.now().astimezone().isoformat(timespec="seconds"),
+                now,
+                now,
+                1 if (password or env_hash) else 0,
+            ),
+        )
+        row = conn.execute("SELECT * FROM users WHERE lower(email) = ?", (email,)).fetchone()
+        if row is not None:
+            log.info("حساب الأدمن اتعمل تلقائياً من .env: %s", email)
+    if row is None:
+        return
+
+    updates = [
+        "role = 'super_admin'",
+        "active = 1",
+        "email_verified = 1",
+        "email_verified_ts = CASE WHEN email_verified_ts > 0 THEN email_verified_ts ELSE ? END",
+        "status = 'active'",
+        "profile_complete = 1",
+    ]
+    values: list[Any] = [now]
+    current_hash = str(row["password_hash"] or "")
+    current_salt = str(row["password_salt"] or "")
+    if password and not security.verify_password(password, current_hash, current_salt):
+        updates.extend(["password_hash = ?", "password_salt = ''", "password_set = 1"])
+        values.append(security.hash_password(password))
+    elif not password and env_hash and env_hash != current_hash:
+        updates.extend(["password_hash = ?", "password_salt = ''", "password_set = 1"])
+        values.append(env_hash)
+    # معرّف المتداول: نطاق الإدارة (BT-1000..BT-1099) لو الحساب لسه من غير معرّف
+    if not _normalize_trader_id(str(row["trader_id"] or "")):
+        desired = dict(_super_trader_id_plan(conn)).get(str(row["email"] or "").strip().lower(), "")
+        taken = bool(desired) and conn.execute(
+            "SELECT 1 FROM users WHERE trader_id = ? AND id <> ?", (desired, row["id"])
+        ).fetchone()
+        new_trader_id = desired if desired and not taken else _next_trader_id(conn, reserve=True)
+        updates.append("trader_id = ?")
+        values.append(new_trader_id)
+    values.append(int(row["id"]))
+    conn.execute(f"UPDATE users SET {', '.join(updates)} WHERE id = ?", tuple(values))
+    log.info(
+        "حساب الأدمن جاهز: %s — متحقّق ومفعّل، دخول مباشر بدون كود تحقق", str(row["email"] or "")
+    )
+
 
 
 def _init_db() -> None:
@@ -997,8 +1087,10 @@ def _init_db() -> None:
                 "INSERT INTO settings (key, value) VALUES ('auth_migrated_v2', '1') "
                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value"
             )
-        # المنصة خاصة بالمدير افتراضياً لحد ما يفتح التسجيل بنفسه
-        conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('private_mode', '1')")
+        # التسجيل مفتوح افتراضياً — القفل بيتفعّل من لوحة الإدارة لو صاحب المنصة عايز
+        conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('private_mode', '0')")
+        # حساب الأدمن من .env: موجود + متحقّق + مفعّل + كلمة المرور الحالية (بدون OTP)
+        _sync_env_admin_account(conn)
         conn.commit()
     finally:
         conn.close()
@@ -1715,12 +1807,16 @@ def _plan_snapshot(plan: str, expires: float) -> dict[str, Any]:
 ROLES = ("user", "admin", "super_admin")
 SUPER_ADMIN_EMAIL = "bdw821305@gmail.com"
 SECOND_SUPER_ADMIN_EMAIL = str(os.environ.get("SECOND_SUPER_ADMIN_EMAIL", "")).strip().lower()
+# حساب الأدمن المضبوط في .env: بيدخل لوحة الإدارة والمنصة مباشرة بنفس صلاحيات السوبر أدمن.
+ADMIN_EMAIL = str(os.environ.get("ADMIN_EMAIL", "")).strip().lower()
+ADMIN_USERNAME = str(os.environ.get("ADMIN_USERNAME", "")).strip()
 
 
 def _super_admin_emails() -> set[str]:
     emails = {SUPER_ADMIN_EMAIL}
-    if SECOND_SUPER_ADMIN_EMAIL and "@" in SECOND_SUPER_ADMIN_EMAIL:
-        emails.add(SECOND_SUPER_ADMIN_EMAIL)
+    for extra in (SECOND_SUPER_ADMIN_EMAIL, ADMIN_EMAIL):
+        if extra and "@" in extra:
+            emails.add(extra)
     return emails
 
 
@@ -2370,6 +2466,29 @@ def create_app(engine: MarketEngine) -> Flask:
         remaining = int(OTP_RESEND_SECONDS - elapsed)
         return max(0, remaining)
 
+    def _otp_log_fallback(
+        user_row: sqlite3.Row, purpose: str, code: str, reason: str
+    ) -> dict[str, Any]:
+        """الإيميل مش متاح (SMTP / قيود استضافة) — الكود يتسجل في اللوج والدخول بيكمّل.
+
+        صف الكود بيفضل صالح في قاعدة البيانات لحد انتهاء مدته، فالتفعيل يقدر يتم.
+        """
+        email = str(user_row["email"] or "")
+        log.warning(
+            "OTP-FALLBACK (%s) — user=%s purpose=%s email=%s code=%s",
+            reason,
+            user_row["id"],
+            purpose,
+            email,
+            code,
+        )
+        return {
+            "channel": "debug" if OTP_DEBUG else "server_log",
+            "resend_after": OTP_RESEND_SECONDS,
+            "email": security.mask_email(email),
+            "email_sent": False,
+        }
+
     def _send_otp(
         conn: sqlite3.Connection,
         user_row: sqlite3.Row,
@@ -2414,38 +2533,21 @@ def create_app(engine: MarketEngine) -> Flask:
                 email=str(user_row["email"] or ""),
                 full_name=str(user_row["full_name"] or "") if "full_name" in user_row.keys() else "",
             )
-        except notifications.NotConfigured as exc:
-            if OTP_DEBUG:
-                log.warning(
-                    "OTP DEBUG (بدون SMTP) — user=%s purpose=%s email=%s code=%s",
-                    user_id,
-                    purpose,
-                    str(user_row["email"] or ""),
-                    code,
-                )
-                # الكود بيتسجل في اللوج للتطوير فقط — ممنوع يتبعت للعميل بأي شكل
-                return {
-                    "channel": "debug",
-                    "resend_after": OTP_RESEND_SECONDS,
-                    "email": security.mask_email(str(user_row["email"] or "")),
-                }
-            conn.execute("DELETE FROM email_otps WHERE id = ?", (otp_id,))
-            raise _OtpError(
-                "smtp_not_configured",
-                "إرسال الإيميل غير مفعّل على السيرفر — أضف إعدادات SMTP في .env وأعد التشغيل",
-                503,
-            ) from exc
-        except RuntimeError as exc:
-            log.warning("فشل إرسال OTP — user=%s purpose=%s: %s", user_id, purpose, exc)
-            conn.execute("DELETE FROM email_otps WHERE id = ?", (otp_id,))
-            raise _OtpError(
-                "otp_send_failed",
-                "تعذّر إرسال كود التحقق دلوقتي — جرّب تاني بعد شوية",
-                502,
-            ) from exc
+        except notifications.NotConfigured:
+            # SMTP مش متظبط — الكود يتسجل في اللوج بدل ما نوقف التسجيل/الدخول
+            return _otp_log_fallback(user_row, purpose, code, "smtp_not_configured")
+        except Exception as exc:  # SMTP/شبكة/قيود استضافة — مايوقفش الدخول أو التسجيل
+            return _otp_log_fallback(
+                user_row, purpose, code, f"{exc.__class__.__name__}: {exc}"[:160]
+            )
         if OTP_DEBUG:
             log.warning("OTP DEBUG — user=%s purpose=%s code=%s (للتطوير فقط)", user_id, purpose, code)
-        return {"channel": "email", "resend_after": OTP_RESEND_SECONDS, "email": security.mask_email(str(user_row["email"] or ""))}
+        return {
+            "channel": "email",
+            "resend_after": OTP_RESEND_SECONDS,
+            "email": security.mask_email(str(user_row["email"] or "")),
+            "email_sent": True,
+        }
 
     def _consume_otp(conn: sqlite3.Connection, user_id: int, purpose: str, code: str) -> None:
         code = str(code or "").strip()
@@ -2927,6 +3029,7 @@ def create_app(engine: MarketEngine) -> Flask:
             net_profit=0,
             win_rate=0,
         )
+        email_sent = bool(otp_info.get("email_sent", True))
         return jsonify(
             {
                 "ok": True,
@@ -2935,7 +3038,12 @@ def create_app(engine: MarketEngine) -> Flask:
                 "email": otp_info["email"],
                 "channel": otp_info["channel"],
                 "resend_after": otp_info["resend_after"],
-                "message": "بعتنالك كود تحقق من 6 أرقام على بريدك",
+                "email_sent": email_sent,
+                "message": (
+                    "بعتنالك كود تحقق من 6 أرقام على بريدك"
+                    if email_sent
+                    else "اتعمل الحساب — إرسال الإيميل متوقف مؤقتاً، والكود مسجّل في لوج السيرفر"
+                ),
             }
         )
 
@@ -3079,15 +3187,21 @@ def create_app(engine: MarketEngine) -> Flask:
                     conn.commit()
                 except _OtpError as exc:
                     return fail(exc.message, status=exc.status, code=exc.code, retry_after=exc.retry_after)
+                email_sent = bool(info.get("email_sent", True))
                 return jsonify(
                     {
                         "ok": False,
                         "code": "email_unverified",
-                        "error": "الحساب لسه مش متفعّل — بعتنالك كود تحقق على بريدك",
+                        "error": (
+                            "الحساب لسه مش متفعّل — بعتنالك كود تحقق على بريدك"
+                            if email_sent
+                            else "الحساب لسه مش متفعّل — إرسال الإيميل متوقف مؤقتاً، والكود مسجّل في لوج السيرفر"
+                        ),
                         "user_id": row["id"],
                         "email": info["email"],
                         "channel": info["channel"],
                         "resend_after": info["resend_after"],
+                        "email_sent": email_sent,
                     }
                 ), 403
             now = time.time()

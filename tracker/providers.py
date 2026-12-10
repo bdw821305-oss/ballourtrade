@@ -1120,6 +1120,10 @@ KLINES_TTL = 300.0
 # أزواج Binance اللي رجّعت خطأ (اتشالت مؤقتاً) عشان ما نكسرش الطلب كل مرة
 _bad_pairs: dict[str, float] = {}
 BAD_PAIR_TTL = 3600.0
+# Binance بيمنع سيرفرات استضافة كتير جغرافياً (HTTP 451). بنقفل عليه فترة قصيرة
+# عشان مانبعتش طلبات مرفوضة كل ثانية، وبنطبع تحذير واحد بس في اللوج.
+BINANCE_BLOCK_SECONDS = 900.0
+_binance_blocked_until = 0.0
 
 # كاش الأسعار الناجحة آخر مرة (ذاكرة السيرفر) — بيغطي فترات فشل كل المصادر
 # عشان الأسعار ما تختفيش ولا تتحول لـ«بيانات قديمة» من أول دورة فاشلة.
@@ -1647,11 +1651,22 @@ def _yahoo_candles(symbol: str, tf_range: tuple[str, str], limit: int,
 
 def _binance_rows(pairs: list[str]) -> list[dict]:
     """طلب أسعار Binance، ولو فيه زوج غير صالح بنقسّم الطلب لحد ما نعزل الرمز الغلط."""
+    global _binance_blocked_until
+    if time.time() < _binance_blocked_until:
+        # حظر جغرافي مسجّل — بنروح للمصادر البديلة بهدوء بدون طلب فاشل جديد
+        raise ProviderError("Binance محجوب جغرافياً (451) — بنستخدم المصدر البديل")
     params = {"symbols": json.dumps(pairs, separators=(",", ":"))}
     try:
         response = _get(BINANCE_TICKER, params=params, headers=BINANCE_HEADERS)
     except ProviderError as exc:
         message = str(exc)
+        if "451" in message:
+            _binance_blocked_until = time.time() + BINANCE_BLOCK_SECONDS
+            log.info(
+                "Binance ردّ بـ 451 (حظر جغرافي) — هنستخدم المصادر البديلة %d دقيقة",
+                int(BINANCE_BLOCK_SECONDS / 60),
+            )
+            raise ProviderError("Binance محجوب جغرافياً (451) — بنستخدم المصدر البديل") from exc
         if "400" in message and len(pairs) > 1:
             middle = len(pairs) // 2
             return _binance_rows(pairs[:middle]) + _binance_rows(pairs[middle:])

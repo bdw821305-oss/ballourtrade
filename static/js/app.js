@@ -8912,8 +8912,8 @@
     if (err) err.hidden = true;
     const note = $('#otp-note');
     if (note) {
-      note.textContent = payload.channel === 'debug'
-        ? `وضع التطوير: الكود ${payload.debug_code || ''} (بيتسجل في اللوج برضه).`
+      note.textContent = (payload.channel === 'debug' || payload.channel === 'server_log')
+        ? 'إرسال الإيميل متوقف مؤقتاً على السيرفر — كود التحقق مسجّل في لوج السيرفر (OTP-FALLBACK) وصالح 10 دقايق.'
         : 'الكود صالح 10 دقايق — لو مبعتش، استنى العدّاد وبعت تاني.';
     }
     resetOtpInputs();
@@ -8932,6 +8932,7 @@
     const tabs = $('#auth-tabs');
     const regTab = document.querySelector('[data-auth-tab="register"]');
     if (regTab) { regTab.disabled = true; regTab.title = 'التسجيل مقفول من إدارة المنصة'; }
+    showBox('#login-error', ACCOUNT_ERRORS.registration_closed);
     applyGoogleVisibility();
   }
 
